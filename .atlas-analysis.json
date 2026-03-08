@@ -1,0 +1,149 @@
+{
+  "projectType": "general",
+  "projectName": "Minecraft Community Edition",
+  "projectDescription": "A community-driven Minecraft Legacy Console Edition client for multiple platforms",
+  "theme": "mint",
+  "primaryColor": "#62C370",
+  "lightColor": "#8FD694",
+  "darkColor": "#3D9E47",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "building"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/client-server",
+              "architecture/networking",
+              "architecture/rendering"
+            ]
+          },
+          {
+            "group": "Platform Support",
+            "pages": [
+              "platforms/overview",
+              "platforms/windows",
+              "platforms/xbox",
+              "platforms/playstation",
+              "platforms/psvita"
+            ]
+          },
+          {
+            "group": "Core Systems",
+            "pages": [
+              "core/game-loop",
+              "core/world-management",
+              "core/entity-system",
+              "core/multiplayer"
+            ]
+          },
+          {
+            "group": "Rendering",
+            "pages": [
+              "rendering/overview",
+              "rendering/level-renderer",
+              "rendering/entity-renderer",
+              "rendering/particle-engine"
+            ]
+          },
+          {
+            "group": "UI System",
+            "pages": [
+              "ui/screens",
+              "ui/gui-components",
+              "ui/input-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Client",
+            "pages": [
+              "api/minecraft",
+              "api/minecraft-server",
+              "api/options",
+              "api/textures"
+            ]
+          },
+          {
+            "group": "World",
+            "pages": [
+              "api/level",
+              "api/chunk",
+              "api/entity",
+              "api/player"
+            ]
+          },
+          {
+            "group": "Rendering",
+            "pages": [
+              "api/level-renderer",
+              "api/game-renderer",
+              "api/particle-engine",
+              "api/model-renderer"
+            ]
+          },
+          {
+            "group": "Networking",
+            "pages": [
+              "api/client-connection",
+              "api/server-connection",
+              "api/packets"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Development",
+            "pages": [
+              "contributing/guidelines",
+              "contributing/setup",
+              "contributing/code-style",
+              "contributing/pull-requests"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-platform support (Windows, Xbox, PlayStation, PS Vita)",
+    "Client-server multiplayer architecture",
+    "Advanced rendering engine with particle effects",
+    "Split-screen local multiplayer",
+    "Texture pack support",
+    "Achievement system",
+    "Cross-platform networking layer"
+  ],
+  "publicApiSurface": [
+    "Minecraft class",
+    "MinecraftServer class",
+    "MultiPlayerLevel",
+    "LevelRenderer",
+    "GameRenderer",
+    "ParticleEngine",
+    "MultiplayerLocalPlayer",
+    "ClientConnection",
+    "ServerConnection",
+    "Options",
+    "Screen classes",
+    "Entity system",
+    "Packet types"
+  ]
+}
