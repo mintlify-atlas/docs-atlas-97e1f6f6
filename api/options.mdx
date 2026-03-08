@@ -1,0 +1,527 @@
+---
+title: Options Class
+description: Game settings and configuration management
+---
+
+The `Options` class manages all game settings including graphics, audio, controls, and gameplay options. It handles loading, saving, and applying configuration changes.
+
+## Constructor
+
+```cpp
+Options(Minecraft *minecraft, File workingDirectory)
+Options()
+```
+
+Creates a new Options instance.
+
+<ParamField path="minecraft" type="Minecraft*">
+  The Minecraft instance (can be NULL for standalone options)
+</ParamField>
+
+<ParamField path="workingDirectory" type="File">
+  Directory where options file is stored
+</ParamField>
+
+## Initialization
+
+### init
+
+```cpp
+void init()
+```
+
+Initializes all options with default values. Called automatically by the constructor.
+
+## Audio Settings
+
+<ParamField path="music" type="float">
+  Music volume (0.0 to 1.0)
+</ParamField>
+
+<ParamField path="sound" type="float">
+  Sound effects volume (0.0 to 1.0)
+</ParamField>
+
+## Graphics Settings
+
+<ParamField path="viewDistance" type="int">
+  Render distance:
+  - `0` - Far
+  - `1` - Normal  
+  - `2` - Short
+  - `3` - Tiny
+</ParamField>
+
+<ParamField path="fancyGraphics" type="bool">
+  Enable fancy graphics (leaves, water, etc.)
+</ParamField>
+
+<ParamField path="ambientOcclusion" type="bool">
+  Enable smooth lighting/ambient occlusion:
+  - `true` - Smooth lighting enabled
+  - `false` - Smooth lighting disabled
+</ParamField>
+
+<ParamField path="renderClouds" type="bool">
+  Enable cloud rendering
+</ParamField>
+
+<ParamField path="particles" type="int">
+  Particle effects level:
+  - `0` - All
+  - `1` - Decreased
+  - `2` - Minimal
+</ParamField>
+
+<ParamField path="anaglyph3d" type="bool">
+  Enable 3D anaglyph mode (red/cyan glasses)
+</ParamField>
+
+<ParamField path="advancedOpengl" type="bool">
+  Enable advanced OpenGL features (occlusion culling)
+</ParamField>
+
+<ParamField path="framerateLimit" type="int">
+  Framerate limit:
+  - `0` - Max
+  - `1` - Balanced
+  - `2` - Power Saver
+</ParamField>
+
+<ParamField path="guiScale" type="int">
+  GUI scale:
+  - `0` - Auto
+  - `1` - Small
+  - `2` - Normal
+  - `3` - Large
+</ParamField>
+
+<ParamField path="fov" type="float">
+  Field of view (0.0 to 1.0, mapped to degrees)
+</ParamField>
+
+<ParamField path="gamma" type="float">
+  Brightness/gamma (0.0 to 1.0)
+</ParamField>
+
+## Control Settings
+
+<ParamField path="sensitivity" type="float">
+  Mouse sensitivity (0.0 to 1.0)
+</ParamField>
+
+<ParamField path="invertYMouse" type="bool">
+  Invert mouse Y-axis
+</ParamField>
+
+<ParamField path="bobView" type="bool">
+  Enable view bobbing when walking
+</ParamField>
+
+### Key Mappings
+
+<ParamField path="keyUp" type="KeyMapping*">
+  Move forward (default: W)
+</ParamField>
+
+<ParamField path="keyDown" type="KeyMapping*">
+  Move backward (default: S)
+</ParamField>
+
+<ParamField path="keyLeft" type="KeyMapping*">
+  Move left (default: A)
+</ParamField>
+
+<ParamField path="keyRight" type="KeyMapping*">
+  Move right (default: D)
+</ParamField>
+
+<ParamField path="keyJump" type="KeyMapping*">
+  Jump (default: Space)
+</ParamField>
+
+<ParamField path="keySneak" type="KeyMapping*">
+  Sneak (default: Left Shift)
+</ParamField>
+
+<ParamField path="keyAttack" type="KeyMapping*">
+  Attack/destroy (default: Left mouse button)
+</ParamField>
+
+<ParamField path="keyUse" type="KeyMapping*">
+  Use/place block (default: Right mouse button)
+</ParamField>
+
+<ParamField path="keyBuild" type="KeyMapping*">
+  Open inventory (default: E)
+</ParamField>
+
+<ParamField path="keyDrop" type="KeyMapping*">
+  Drop item (default: Q)
+</ParamField>
+
+<ParamField path="keyChat" type="KeyMapping*">
+  Open chat (default: T)
+</ParamField>
+
+<ParamField path="keyPlayerList" type="KeyMapping*">
+  Show player list (default: Tab)
+</ParamField>
+
+<ParamField path="keyPickItem" type="KeyMapping*">
+  Pick block (default: Middle mouse button)
+</ParamField>
+
+<ParamField path="keyToggleFog" type="KeyMapping*">
+  Toggle fog (default: F)
+</ParamField>
+
+<ParamField path="keyMappings" type="KeyMapping*[14]">
+  Array of all key mappings
+</ParamField>
+
+## Gameplay Settings
+
+<ParamField path="difficulty" type="int">
+  Game difficulty:
+  - `0` - Peaceful
+  - `1` - Easy
+  - `2` - Normal
+  - `3` - Hard
+</ParamField>
+
+<ParamField path="thirdPersonView" type="bool">
+  Third-person camera enabled
+</ParamField>
+
+<ParamField path="renderDebug" type="bool">
+  Show debug overlay (F3)
+</ParamField>
+
+<ParamField path="hideGui" type="bool">
+  Hide HUD/GUI
+</ParamField>
+
+## Advanced Settings
+
+<ParamField path="isFlying" type="bool">
+  Creative mode flying enabled
+</ParamField>
+
+<ParamField path="smoothCamera" type="bool">
+  Smooth camera movement
+</ParamField>
+
+<ParamField path="fixedCamera" type="bool">
+  Fixed camera position (debug)
+</ParamField>
+
+<ParamField path="flySpeed" type="float">
+  Creative mode flight speed
+</ParamField>
+
+<ParamField path="cameraSpeed" type="float">
+  Camera movement speed (spectator)
+</ParamField>
+
+## Network Settings
+
+<ParamField path="lastMpIp" type="wstring">
+  Last multiplayer server IP address
+</ParamField>
+
+## Skin Settings
+
+<ParamField path="skin" type="wstring">
+  Selected player skin name
+</ParamField>
+
+## Methods
+
+### load
+
+```cpp
+void load()
+```
+
+Loads options from the options file (`options.txt`).
+
+### save
+
+```cpp
+void save()
+```
+
+Saves current options to the options file.
+
+### set
+
+```cpp
+void set(const Options::Option *item, float value)
+```
+
+Sets an option to a specific value.
+
+<ParamField path="item" type="const Options::Option*">
+  The option to set
+</ParamField>
+
+<ParamField path="value" type="float">
+  The new value (0.0 to 1.0 for progress options)
+</ParamField>
+
+### toggle
+
+```cpp
+void toggle(const Options::Option *option, int dir)
+```
+
+Toggles or cycles an option value.
+
+<ParamField path="option" type="const Options::Option*">
+  The option to toggle
+</ParamField>
+
+<ParamField path="dir" type="int">
+  Direction: 1 for forward, -1 for backward
+</ParamField>
+
+### getProgressValue
+
+```cpp
+float getProgressValue(const Options::Option *item)
+```
+
+Gets the current value of a progress-based option (0.0 to 1.0).
+
+### getBooleanValue
+
+```cpp
+bool getBooleanValue(const Options::Option *item)
+```
+
+Gets the current value of a boolean option.
+
+### getMessage
+
+```cpp
+wstring getMessage(const Options::Option *item)
+```
+
+Gets the localized display message for an option's current value.
+
+### getKeyDescription
+
+```cpp
+wstring getKeyDescription(int i)
+```
+
+Gets the description for a key mapping.
+
+<ParamField path="i" type="int">
+  Key mapping index (0-13)
+</ParamField>
+
+### getKeyMessage
+
+```cpp
+wstring getKeyMessage(int i)
+```
+
+Gets the current key binding message for display.
+
+### setKey
+
+```cpp
+void setKey(int i, int key)
+```
+
+Sets a key binding.
+
+<ParamField path="i" type="int">
+  Key mapping index (0-13)
+</ParamField>
+
+<ParamField path="key" type="int">
+  Key code
+</ParamField>
+
+### isCloudsOn
+
+```cpp
+bool isCloudsOn()
+```
+
+Returns whether cloud rendering is enabled.
+
+## Option Constants
+
+The `Options::Option` nested class defines available options:
+
+```cpp
+static const Option *MUSIC;
+static const Option *SOUND;
+static const Option *INVERT_MOUSE;
+static const Option *SENSITIVITY;
+static const Option *RENDER_DISTANCE;
+static const Option *VIEW_BOBBING;
+static const Option *ANAGLYPH;
+static const Option *ADVANCED_OPENGL;
+static const Option *FRAMERATE_LIMIT;
+static const Option *DIFFICULTY;
+static const Option *GRAPHICS;
+static const Option *AMBIENT_OCCLUSION;
+static const Option *GUI_SCALE;
+static const Option *FOV;
+static const Option *GAMMA;
+static const Option *RENDER_CLOUDS;
+static const Option *PARTICLES;
+```
+
+## Ambient Occlusion Constants
+
+```cpp
+static const int AO_OFF = 0;  // No ambient occlusion
+static const int AO_MIN = 1;  // Minimum ambient occlusion
+static const int AO_MAX = 2;  // Maximum ambient occlusion
+```
+
+## Example Usage
+
+### Creating and Loading Options
+
+```cpp
+// Create options instance
+Options *options = new Options(minecraft, workingDirectory);
+
+// Load from file
+options->load();
+```
+
+### Modifying Graphics Settings
+
+```cpp
+// Enable fancy graphics
+options->fancyGraphics = true;
+
+// Set render distance to far
+options->viewDistance = 0;
+
+// Enable ambient occlusion
+options->ambientOcclusion = true;
+
+// Reduce particles
+options->particles = 2; // Minimal
+
+// Save changes
+options->save();
+```
+
+### Adjusting Audio
+
+```cpp
+// Set music volume to 50%
+options->set(Options::Option::MUSIC, 0.5f);
+
+// Set sound effects to 75%
+options->set(Options::Option::SOUND, 0.75f);
+
+options->save();
+```
+
+### Configuring Controls
+
+```cpp
+// Change forward key to Arrow Up
+options->setKey(2, Keyboard::KEY_UP);
+
+// Enable mouse inversion
+options->invertYMouse = true;
+
+// Increase sensitivity
+options->sensitivity = 0.8f;
+
+options->save();
+```
+
+### Using Option Toggles
+
+```cpp
+// Toggle graphics quality
+options->toggle(Options::Option::GRAPHICS, 1);
+
+// Cycle render distance
+options->toggle(Options::Option::RENDER_DISTANCE, 1);
+
+// Toggle view bobbing
+options->toggle(Options::Option::VIEW_BOBBING, 1);
+
+options->save();
+```
+
+### Difficulty Management
+
+```cpp
+// Set to peaceful
+options->difficulty = 0;
+
+// Set to hard
+options->difficulty = 3;
+
+options->save();
+```
+
+### Reading Current Settings
+
+```cpp
+// Check if clouds are enabled
+if (options->isCloudsOn()) {
+    // Render clouds
+}
+
+// Get FOV value
+float fovValue = options->getProgressValue(Options::Option::FOV);
+
+// Get formatted message for display
+wstring fovMessage = options->getMessage(Options::Option::FOV);
+```
+
+## File Format
+
+Options are stored in `options.txt` as key-value pairs:
+
+```
+music:1.0
+sound:1.0
+invertYMouse:false
+mouseSensitivity:0.5
+fov:0.0
+gamma:0.0
+renderDistance:0
+guiScale:0
+particles:0
+bobView:true
+anaglyph3d:false
+advancedOpengl:false
+fpsLimit:2
+difficulty:2
+fancyGraphics:true
+ao:true
+renderClouds:true
+skin:Default
+lastServer:192.168.1.100
+key_forward:17
+key_left:30
+key_back:31
+key_right:32
+```
+
+## Performance Considerations
+
+<Info>
+  Fancy graphics and high render distances significantly impact performance. For optimal framerates on lower-end hardware, use:
+  - `viewDistance = 2 or 3` (Short/Tiny)
+  - `fancyGraphics = false`
+  - `particles = 2` (Minimal)
+  - `ambientOcclusion = false`
+</Info>

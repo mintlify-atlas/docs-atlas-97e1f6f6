@@ -1,0 +1,653 @@
+---
+title: MinecraftServer Class
+description: Server-side game logic and level management
+---
+
+The `MinecraftServer` class manages server-side game logic, including level management, player connections, tick processing, and world saving.
+
+## Constructor
+
+```cpp
+MinecraftServer()
+```
+
+Creates a new MinecraftServer instance with default settings.
+
+## Initialization
+
+### run
+
+```cpp
+void run(__int64 seed, void *lpParameter)
+```
+
+Starts the server with the specified world seed.
+
+<ParamField path="seed" type="__int64">
+  World generation seed
+</ParamField>
+
+<ParamField path="lpParameter" type="void*">
+  Platform-specific parameters
+</ParamField>
+
+### main
+
+```cpp
+static void main(__int64 seed, void *lpParameter)
+```
+
+Static entry point for starting the server.
+
+## Server Control
+
+### halt
+
+```cpp
+void halt()
+```
+
+Stops the server gracefully, saving all data.
+
+### HaltServer
+
+```cpp
+static void HaltServer(bool bPrimaryPlayerSignedOut = false)
+```
+
+Static method to halt the server.
+
+<ParamField path="bPrimaryPlayerSignedOut" type="bool" default="false">
+  Whether to skip saving due to primary player sign-out
+</ParamField>
+
+### Suspend
+
+```cpp
+void Suspend()
+```
+
+Suspends the server (for console suspend/resume).
+
+### IsSuspending
+
+```cpp
+bool IsSuspending()
+```
+
+Returns whether the server is currently suspending.
+
+### IsServerPaused
+
+```cpp
+bool IsServerPaused()
+```
+
+Returns whether the server is paused.
+
+## Tick System
+
+### tick
+
+```cpp
+private:
+void tick()
+```
+
+Processes one server tick (called 20 times per second). Handles:
+- Level updates
+- Entity updates
+- Player updates
+- Chunk loading/unloading
+- Scheduled events
+
+## Level Management
+
+### getLevel
+
+```cpp
+ServerLevel *getLevel(int dimension)
+```
+
+Returns the server level for a specific dimension.
+
+<ParamField path="dimension" type="int">
+  Dimension ID:
+  - `0` - Overworld
+  - `-1` - Nether (Hell)
+  - `1` - The End
+</ParamField>
+
+### setLevel
+
+```cpp
+void setLevel(int dimension, ServerLevel *level)
+```
+
+Sets the server level for a specific dimension.
+
+<ParamField path="dimension" type="int">
+  Dimension ID
+</ParamField>
+
+<ParamField path="level" type="ServerLevel*">
+  The server level instance
+</ParamField>
+
+## Player Management
+
+### getPlayers
+
+```cpp
+PlayerList *getPlayers()
+```
+
+Returns the player list manager.
+
+### setPlayers
+
+```cpp
+void setPlayers(PlayerList *players)
+```
+
+Sets the player list manager.
+
+### getPlayerList
+
+```cpp
+static PlayerList *getPlayerList()
+```
+
+Static method to get the player list from the server instance.
+
+## Connection Management
+
+### getConnection
+
+```cpp
+ServerConnection *getConnection()
+```
+
+Returns the server connection handler.
+
+## Saving
+
+### saveAllChunks
+
+```cpp
+private:
+void saveAllChunks()
+```
+
+Saves all loaded chunks across all dimensions.
+
+### saveGameRules
+
+```cpp
+private:
+void saveGameRules()
+```
+
+Saves the current game rules to disk.
+
+### setSaveOnExit
+
+```cpp
+void setSaveOnExit(bool save)
+```
+
+Sets whether to save when the server exits.
+
+<ParamField path="save" type="bool">
+  Whether to save on exit
+</ParamField>
+
+### broadcastStartSavingPacket
+
+```cpp
+void broadcastStartSavingPacket()
+```
+
+Notifies all clients that saving has started.
+
+### broadcastStopSavingPacket
+
+```cpp
+void broadcastStopSavingPacket()
+```
+
+Notifies all clients that saving has completed.
+
+## Game Settings
+
+### setMaxBuildHeight
+
+```cpp
+void setMaxBuildHeight(int maxBuildHeight)
+```
+
+Sets the maximum build height for the world.
+
+<ParamField path="maxBuildHeight" type="int">
+  Maximum Y coordinate for building
+</ParamField>
+
+### getMaxBuildHeight
+
+```cpp
+int getMaxBuildHeight()
+```
+
+Returns the maximum build height.
+
+### isAnimals
+
+```cpp
+bool isAnimals()
+```
+
+Returns whether animal spawning is enabled.
+
+### setAnimals
+
+```cpp
+void setAnimals(bool animals)
+```
+
+Enables or disables animal spawning.
+
+### isNpcsEnabled
+
+```cpp
+bool isNpcsEnabled()
+```
+
+Returns whether NPC (villager) spawning is enabled.
+
+### setNpcsEnabled
+
+```cpp
+void setNpcsEnabled(bool npcs)
+```
+
+Enables or disables NPC spawning.
+
+### isPvpAllowed
+
+```cpp
+bool isPvpAllowed()
+```
+
+Returns whether PvP is enabled.
+
+### setPvpAllowed
+
+```cpp
+void setPvpAllowed(bool pvp)
+```
+
+Enables or disables player vs player combat.
+
+### isFlightAllowed
+
+```cpp
+bool isFlightAllowed()
+```
+
+Returns whether flight is allowed in survival mode.
+
+### setFlightAllowed
+
+```cpp
+void setFlightAllowed(bool allowFlight)
+```
+
+Enables or disables flight in survival mode.
+
+### isNetherEnabled
+
+```cpp
+bool isNetherEnabled()
+```
+
+Returns whether the Nether dimension is enabled.
+
+### isHardcore
+
+```cpp
+bool isHardcore()
+```
+
+Returns whether the server is in hardcore mode.
+
+## Console Commands
+
+### handleConsoleInput
+
+```cpp
+void handleConsoleInput(const wstring& msg, ConsoleInputSource *source)
+```
+
+Processes a console command.
+
+<ParamField path="msg" type="const wstring&">
+  The command message
+</ParamField>
+
+<ParamField path="source" type="ConsoleInputSource*">
+  The source of the command
+</ParamField>
+
+### handleConsoleInputs
+
+```cpp
+void handleConsoleInputs()
+```
+
+Processes all queued console commands.
+
+### getCommandDispatcher
+
+```cpp
+CommandDispatcher *getCommandDispatcher()
+```
+
+Returns the command dispatcher.
+
+### getConsoleName
+
+```cpp
+wstring getConsoleName()
+```
+
+Returns the console name for command output.
+
+## Time Management
+
+### SetTimeOfDay
+
+```cpp
+static void SetTimeOfDay(__int64 time)
+```
+
+Sets the time of day (0-24000).
+
+<ParamField path="time" type="__int64">
+  Time in ticks (0 = dawn, 6000 = noon, 12000 = dusk, 18000 = midnight)
+</ParamField>
+
+### SetTime
+
+```cpp
+static void SetTime(__int64 time)
+```
+
+Sets the total world time.
+
+<ParamField path="time" type="__int64">
+  Total world time in ticks
+</ParamField>
+
+## Network Packet Queue Management
+
+### canSendOnSlowQueue
+
+```cpp
+static bool canSendOnSlowQueue(INetworkPlayer *player)
+```
+
+Checks if a player can send packets on the slow queue.
+
+<ParamField path="player" type="INetworkPlayer*">
+  The network player to check
+</ParamField>
+
+### cycleSlowQueueIndex
+
+```cpp
+static void cycleSlowQueueIndex()
+```
+
+Cycles to the next player in the slow queue rotation.
+
+## Progress Updates
+
+### setProgress
+
+```cpp
+private:
+void setProgress(const wstring& status, int progress)
+```
+
+Updates the progress status during level loading.
+
+<ParamField path="status" type="const wstring&">
+  Status message
+</ParamField>
+
+<ParamField path="progress" type="int">
+  Progress percentage (0-100)
+</ParamField>
+
+### endProgress
+
+```cpp
+private:
+void endProgress()
+```
+
+Ends the progress display.
+
+## Static Helpers
+
+### getInstance
+
+```cpp
+static MinecraftServer *getInstance()
+```
+
+Returns the singleton server instance.
+
+### serverHalted
+
+```cpp
+static bool serverHalted()
+```
+
+Returns whether the server has been halted.
+
+### saveOnExitAnswered
+
+```cpp
+static bool saveOnExitAnswered()
+```
+
+Returns whether the save-on-exit question has been answered.
+
+### resetFlags
+
+```cpp
+static void resetFlags()
+```
+
+Resets server state flags.
+
+## Public Member Variables
+
+<ParamField path="connection" type="ServerConnection*">
+  Server network connection handler
+</ParamField>
+
+<ParamField path="settings" type="Settings*">
+  Server settings
+</ParamField>
+
+<ParamField path="levels" type="ServerLevelArray">
+  Array of server levels (one per dimension)
+</ParamField>
+
+<ParamField path="running" type="bool">
+  Whether the server is running
+</ParamField>
+
+<ParamField path="stopped" type="bool">
+  Whether the server has stopped
+</ParamField>
+
+<ParamField path="tickCount" type="int">
+  Current tick counter
+</ParamField>
+
+<ParamField path="progressStatus" type="wstring">
+  Current progress status message
+</ParamField>
+
+<ParamField path="progress" type="int">
+  Current progress value
+</ParamField>
+
+<ParamField path="onlineMode" type="bool">
+  Whether online mode is enabled
+</ParamField>
+
+<ParamField path="animals" type="bool">
+  Whether animal spawning is enabled
+</ParamField>
+
+<ParamField path="npcs" type="bool">
+  Whether NPC spawning is enabled
+</ParamField>
+
+<ParamField path="pvp" type="bool">
+  Whether PvP is enabled
+</ParamField>
+
+<ParamField path="allowFlight" type="bool">
+  Whether flight is allowed
+</ParamField>
+
+<ParamField path="motd" type="wstring">
+  Message of the day
+</ParamField>
+
+<ParamField path="maxBuildHeight" type="int">
+  Maximum build height
+</ParamField>
+
+<ParamField path="m_ugcPlayersVersion" type="DWORD">
+  UGC (User Generated Content) players version counter
+</ParamField>
+
+<ParamField path="m_texturePackId" type="DWORD">
+  Currently loaded texture pack ID
+</ParamField>
+
+## Static Constants
+
+```cpp
+static const wstring VERSION;
+```
+
+Server version string.
+
+```cpp
+static const int TICK_STATS_SPAN = SharedConstants::TICKS_PER_SECOND * 5;
+```
+
+Tick statistics collection span (100 ticks).
+
+```cpp
+static const int MS_PER_TICK = 1000 / SharedConstants::TICKS_PER_SECOND;
+```
+
+Milliseconds per tick (50ms for 20 TPS).
+
+## Example Usage
+
+### Starting a Server
+
+```cpp
+// Create server instance
+MinecraftServer *server = new MinecraftServer();
+
+// Start server with seed
+__int64 worldSeed = 12345678;
+server->run(worldSeed, NULL);
+```
+
+### Managing Game Settings
+
+```cpp
+MinecraftServer *server = MinecraftServer::getInstance();
+
+// Configure game rules
+server->setPvpAllowed(true);
+server->setAnimals(true);
+server->setNpcsEnabled(true);
+server->setFlightAllowed(false);
+server->setMaxBuildHeight(256);
+```
+
+### Working with Levels
+
+```cpp
+MinecraftServer *server = MinecraftServer::getInstance();
+
+// Get overworld
+ServerLevel *overworld = server->getLevel(0);
+
+// Get nether
+ServerLevel *nether = server->getLevel(-1);
+
+// Get The End
+ServerLevel *theEnd = server->getLevel(1);
+```
+
+### Time Management
+
+```cpp
+// Set time to noon
+MinecraftServer::SetTimeOfDay(6000);
+
+// Set time to midnight
+MinecraftServer::SetTimeOfDay(18000);
+
+// Set time to dawn
+MinecraftServer::SetTimeOfDay(0);
+```
+
+### Saving
+
+```cpp
+MinecraftServer *server = MinecraftServer::getInstance();
+
+// Notify clients saving is starting
+server->broadcastStartSavingPacket();
+
+// Server saves automatically in tick()
+
+// Notify clients saving is complete
+server->broadcastStopSavingPacket();
+```
+
+### Graceful Shutdown
+
+```cpp
+MinecraftServer *server = MinecraftServer::getInstance();
+
+// Enable saving on exit
+server->setSaveOnExit(true);
+
+// Halt the server
+server->halt();
+```
+
+## Thread Safety
+
+<Warning>
+  The server uses a separate thread for post-processing chunks during level creation. Always use the provided synchronization primitives when accessing shared data.
+</Warning>
+
+## Performance Considerations
+
+The server runs at 20 ticks per second (TPS). Each tick must complete within 50ms to maintain performance. The slow queue system prevents packet flooding by rotating which player can send packets each tick.

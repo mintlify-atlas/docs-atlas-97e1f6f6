@@ -1,0 +1,564 @@
+---
+title: "Entity API"
+description: "Entity base class, types, and common methods"
+---
+
+## Overview
+
+The Entity API provides the foundation for all moving and interactive objects in Minecraft Community Edition. This includes players, mobs, items, projectiles, and vehicles.
+
+## Class Hierarchy
+
+```
+Entity (abstract)
+  ├── Mob
+  │     ├── Player
+  │     │     ├── LocalPlayer
+  │     │     └── MultiplayerLocalPlayer
+  │     ├── Monster
+  │     ├── Animal
+  │     └── WaterAnimal
+  ├── ItemEntity
+  ├── PrimedTnt
+  ├── FallingTile
+  ├── Boat
+  ├── Minecart
+  ├── Arrow
+  └── ExperienceOrb
+```
+
+## Entity Class
+
+Abstract base class for all entities.
+
+**Header:** `Minecraft.World/Entity.h`  
+**Inherits:** `enable_shared_from_this<Entity>`
+
+### Constants
+
+```cpp
+static const short TOTAL_AIR_SUPPLY = 300;  // 20 * 15 seconds
+```
+
+### Core Members
+
+```cpp
+int entityId;                    // Unique entity ID
+
+Level *level;                    // World containing this entity
+
+// Position
+double x, y, z;                  // Current position
+double xo, yo, zo;               // Previous tick position
+double xd, yd, zd;               // Velocity/motion
+
+// Rotation
+float yRot, xRot;                // Current rotation (yaw, pitch)
+float yRotO, xRotO;              // Previous tick rotation
+
+// Bounding box
+AABB *bb;                        // Collision bounding box
+float bbWidth, bbHeight;         // Bounding box dimensions
+
+// State flags
+bool onGround;                   // Is entity on ground?
+bool removed;                    // Is entity marked for removal?
+bool inChunk;                    // Is entity in a chunk?
+bool noPhysics;                  // Disable physics?
+
+// Collision state
+bool horizontalCollision;        // Hit wall this tick?
+bool verticalCollision;          // Hit floor/ceiling this tick?
+bool collision;                  // Any collision this tick?
+
+// Movement
+float walkDist, walkDistO;       // Walk animation distance
+float fallDistance;              // Distance fallen
+
+// Fire & damage
+int flameTime;                   // Ticks on fire
+int invulnerableTime;            // Ticks of invulnerability
+
+// Riding
+shared_ptr<Entity> riding;       // Entity being ridden
+weak_ptr<Entity> rider;          // Entity riding this
+
+// Misc
+int tickCount;                   // Age in ticks
+bool slide;                      // Slippery movement?
+float heightOffset;              // Render Y offset
+```
+
+### Constructor
+
+<ParamField path="Entity(Level* level, bool useSmallId)" type="constructor">
+  Creates a new entity in the specified world.
+  
+  **Parameters:**
+  - `level` - World to spawn in
+  - `useSmallId` - Use optimized small ID (for most entities)
+  
+  **Note:** Abstract class - cannot be instantiated directly
+</ParamField>
+
+### Position & Movement
+
+<ParamField path="setPos(double x, double y, double z)" type="void">
+  Sets entity position and updates bounding box.
+  
+  **Parameters:**
+  - `x, y, z` - New world coordinates
+</ParamField>
+
+<ParamField path="moveTo(double x, double y, double z, float yRot, float xRot)" type="void">
+  Moves entity to position with rotation.
+  
+  **Parameters:**
+  - `yRot` - Yaw rotation in degrees
+  - `xRot` - Pitch rotation in degrees
+</ParamField>
+
+<ParamField path="absMoveTo(double x, double y, double z, float yRot, float xRot)" type="void">
+  Absolute move without interpolation (teleport).
+</ParamField>
+
+<ParamField path="move(double xa, double ya, double za, bool noEntityCubes)" type="void">
+  Moves entity with collision detection.
+  
+  **Parameters:**
+  - `xa, ya, za` - Movement delta
+  - `noEntityCubes` - Ignore entity collisions
+  
+  Updates `xd, yd, zd` based on actual movement after collisions.
+</ParamField>
+
+<ParamField path="turn(float xo, float yo)" type="void">
+  Rotates entity.
+  
+  **Parameters:**
+  - `xo` - Pitch change
+  - `yo` - Yaw change
+</ParamField>
+
+<ParamField path="setRot(float yRot, float xRot)" type="void">
+  Sets rotation directly.
+</ParamField>
+
+<ParamField path="moveRelative(float xa, float za, float speed)" type="void">
+  Applies relative movement based on current rotation.
+  
+  **Parameters:**
+  - `xa, za` - Strafe and forward movement
+  - `speed` - Movement multiplier
+  
+  **Use case:** Player WASD movement, mob pathfinding
+</ParamField>
+
+### Collision & Physics
+
+<ParamField path="isFree(double xa, double ya, double za)" type="bool">
+  Checks if entity can move to an offset position.
+  
+  **Returns:** `true` if no collision at new position
+</ParamField>
+
+<ParamField path="getCollideBox()" type="AABB*">
+  Gets the collision bounding box.
+  
+  **Returns:** Pointer to AABB or null if non-solid
+</ParamField>
+
+<ParamField path="getCollideAgainstBox(shared_ptr<Entity> entity)" type="AABB*">
+  Gets the box other entities collide against.
+  
+  **Returns:** AABB for entity-entity collisions
+</ParamField>
+
+<ParamField path="push(shared_ptr<Entity> e)" type="void">
+  Handles entity-to-entity collision.
+</ParamField>
+
+<ParamField path="push(double xa, double ya, double za)" type="void">
+  Applies push/knockback force.
+</ParamField>
+
+### Size & Bounding Box
+
+<ParamField path="setSize(float w, float h)" type="void">
+  Sets entity dimensions.
+  
+  **Parameters:**
+  - `w` - Width (X and Z)
+  - `h` - Height (Y)
+  
+  **Note:** Protected - called in entity constructors
+</ParamField>
+
+<ParamField path="getHeadHeight()" type="float">
+  Gets eye/camera height.
+  
+  **Returns:** Height offset from feet to eyes
+</ParamField>
+
+### Distance Calculations
+
+<ParamField path="distanceTo(shared_ptr<Entity> e)" type="float">
+  Calculates distance to another entity.
+  
+  **Returns:** Distance in blocks
+</ParamField>
+
+<ParamField path="distanceToSqr(shared_ptr<Entity> e)" type="double">
+  Calculates squared distance (faster - no sqrt).
+</ParamField>
+
+<ParamField path="distanceTo(double x2, double y2, double z2)" type="double">
+  Calculates distance to coordinates.
+</ParamField>
+
+<ParamField path="distanceToSqr(double x2, double y2, double z2)" type="double">
+  Calculates squared distance to coordinates.
+</ParamField>
+
+### Tick & Update
+
+<ParamField path="tick()" type="void">
+  Updates entity for one game tick (1/20 second).
+  
+  **Override:** Implement entity-specific behavior
+</ParamField>
+
+<ParamField path="baseTick()" type="void">
+  Performs common tick operations.
+  
+  - Updates position history
+  - Handles fire damage
+  - Updates air supply
+  - Manages invulnerability frames
+</ParamField>
+
+### Damage & Death
+
+<ParamField path="hurt(DamageSource* source, int damage)" type="bool">
+  Applies damage to entity.
+  
+  **Parameters:**
+  - `source` - Source of damage (entity, lava, fall, etc.)
+  - `damage` - Damage amount
+  
+  **Returns:** `true` if damage was applied
+</ParamField>
+
+<ParamField path="burn(int dmg)" type="void">
+  Applies fire damage.
+  
+  **Parameters:**
+  - `dmg` - Damage amount
+  
+  **Note:** Protected - called by fire tick logic
+</ParamField>
+
+<ParamField path="setOnFire(int numberOfSeconds)" type="void">
+  Sets entity on fire.
+  
+  **Parameters:**
+  - `numberOfSeconds` - Duration in seconds
+</ParamField>
+
+<ParamField path="clearFire()" type="void">
+  Extinguishes fire.
+</ParamField>
+
+<ParamField path="isFireImmune()" type="bool">
+  Checks if entity is immune to fire.
+</ParamField>
+
+### Water & Breathing
+
+<ParamField path="isInWater()" type="bool">
+  Checks if entity is in water.
+</ParamField>
+
+<ParamField path="isInLava()" type="bool">
+  Checks if entity is in lava.
+</ParamField>
+
+<ParamField path="isInWaterOrRain()" type="bool">
+  Checks if entity is wet.
+</ParamField>
+
+<ParamField path="updateInWaterState()" type="bool">
+  Updates water collision state.
+  
+  **Returns:** `true` if in water
+</ParamField>
+
+<ParamField path="getAirSupply()" type="int">
+  Gets remaining air ticks while underwater.
+  
+  **Returns:** Air ticks (max 300)
+</ParamField>
+
+<ParamField path="setAirSupply(int supply)" type="void">
+  Sets air supply.
+</ParamField>
+
+### Fall Damage
+
+<ParamField path="causeFallDamage(float distance)" type="void">
+  Applies fall damage based on distance.
+  
+  **Parameters:**
+  - `distance` - Fall distance in blocks
+  
+  **Note:** Protected - override for custom fall damage
+</ParamField>
+
+### Interaction
+
+<ParamField path="interact(shared_ptr<Player> player)" type="bool">
+  Handles player right-click interaction.
+  
+  **Returns:** `true` if interaction was handled
+  
+  **Examples:** Riding minecart, breeding animal, trading with villager
+</ParamField>
+
+<ParamField path="playerTouch(shared_ptr<Player> player)" type="void">
+  Handles player collision/touch.
+  
+  **Examples:** Item pickup, damage from cactus/mob
+</ParamField>
+
+<ParamField path="isPickable()" type="bool">
+  Checks if entity can be clicked/targeted.
+</ParamField>
+
+<ParamField path="isPushable()" type="bool">
+  Checks if entity can be pushed by other entities.
+</ParamField>
+
+<ParamField path="isShootable()" type="bool">
+  Checks if entity can be hit by projectiles.
+</ParamField>
+
+### Riding & Vehicles
+
+<ParamField path="ride(shared_ptr<Entity> e)" type="void">
+  Mounts another entity.
+  
+  **Parameters:**
+  - `e` - Entity to ride (minecart, pig, boat, etc.)
+</ParamField>
+
+<ParamField path="rideTick()" type="void">
+  Updates riding state each tick.
+</ParamField>
+
+<ParamField path="positionRider()" type="void">
+  Positions the rider entity.
+  
+  **Override:** Customize rider position on vehicle
+</ParamField>
+
+<ParamField path="getRidingHeight()" type="double">
+  Gets height offset for rider.
+</ParamField>
+
+<ParamField path="getRideHeight()" type="double">
+  Gets mount point height.
+</ParamField>
+
+<ParamField path="isRiding()" type="bool">
+  Checks if entity is riding something.
+</ParamField>
+
+### Rendering & Display
+
+<ParamField path="shouldRender(Vec3* c)" type="bool">
+  Checks if entity should be rendered from camera position.
+  
+  **Parameters:**
+  - `c` - Camera position
+</ParamField>
+
+<ParamField path="shouldRenderAtSqrDistance(double distance)" type="double">
+  Checks if entity should render at distance.
+</ParamField>
+
+<ParamField path="getBrightness(float a)" type="float">
+  Gets lighting brightness for rendering.
+  
+  **Parameters:**
+  - `a` - Partial tick (0.0-1.0)
+  
+  **Returns:** Brightness multiplier (0.0-1.0)
+</ParamField>
+
+<ParamField path="getLightColor(float a)" type="int">
+  Gets packed light color value.
+  
+  **Returns:** Combined sky and block light
+</ParamField>
+
+### Flags & State
+
+<ParamField path="isOnFire()" type="bool">
+  Checks if entity is burning.
+</ParamField>
+
+<ParamField path="isSneaking()" type="bool">
+  Checks if entity is sneaking.
+</ParamField>
+
+<ParamField path="setSneaking(bool value)" type="void">
+  Sets sneaking state.
+</ParamField>
+
+<ParamField path="isSprinting()" type="bool">
+  Checks if entity is sprinting.
+</ParamField>
+
+<ParamField path="setSprinting(bool value)" type="void">
+  Sets sprinting state.
+</ParamField>
+
+<ParamField path="isInvisible()" type="bool">
+  Checks if entity is invisible.
+</ParamField>
+
+<ParamField path="setInvisible(bool value)" type="void">
+  Sets invisibility.
+</ParamField>
+
+### Lifecycle
+
+<ParamField path="remove()" type="void">
+  Marks entity for removal from world.
+</ParamField>
+
+<ParamField path="isAlive()" type="bool">
+  Checks if entity is alive (not removed).
+</ParamField>
+
+### Data Persistence
+
+<ParamField path="save(CompoundTag* entityTag)" type="bool">
+  Saves entity to NBT tag.
+  
+  **Returns:** `true` if saved successfully
+</ParamField>
+
+<ParamField path="load(CompoundTag* tag)" type="void">
+  Loads entity from NBT tag.
+</ParamField>
+
+<ParamField path="readAdditionalSaveData(CompoundTag* tag)" type="void">
+  Reads entity-specific NBT data.
+  
+  **Note:** Abstract - must be implemented
+</ParamField>
+
+<ParamField path="addAdditonalSaveData(CompoundTag* tag)" type="void">
+  Writes entity-specific NBT data.
+  
+  **Note:** Abstract - must be implemented
+</ParamField>
+
+### Type System
+
+<ParamField path="GetType()" type="eINSTANCEOF">
+  Gets entity type enum.
+  
+  **Returns:** Type constant (eTYPE_PLAYER, eTYPE_MOB, etc.)
+  
+  **Use case:** Fast type checking without dynamic_cast
+</ParamField>
+
+## Entity Damage Types
+
+```cpp
+enum EEntityDamageType {
+    eEntityDamageType_Entity,      // Attacked by entity
+    eEntityDamageType_Fall,        // Fall damage
+    eEntityDamageType_Fire,        // Fire/lava surface
+    eEntityDamageType_Lava,        // Inside lava
+    eEntityDamageType_Water,       // Drowning
+    eEntityDamageType_Suffocate,   // Inside block
+    eEntityDamageType_OutOfWorld,  // Void damage
+    eEntityDamageType_Cactus       // Cactus contact
+};
+```
+
+## Example Usage
+
+### Creating & Spawning
+
+```cpp
+// Spawn an item at position
+auto itemEntity = make_shared<ItemEntity>(level, x, y, z, itemStack);
+level->addEntity(itemEntity);
+
+// Spawn with velocity
+itemEntity->xd = 0.1;
+itemEntity->yd = 0.2;
+itemEntity->zd = 0.0;
+```
+
+### Movement & Collision
+
+```cpp
+// Move entity with collision
+entity->move(entity->xd, entity->yd, entity->zd);
+
+if (entity->horizontalCollision) {
+    // Hit a wall
+    entity->xd = 0;
+    entity->zd = 0;
+}
+
+if (entity->onGround) {
+    // On ground - apply friction
+    entity->xd *= 0.91;
+    entity->zd *= 0.91;
+}
+```
+
+### Proximity Checks
+
+```cpp
+// Find nearest player
+shared_ptr<Player> nearest = nullptr;
+double minDist = 16.0 * 16.0;  // Squared distance
+
+for (auto& player : level->players) {
+    double dist = entity->distanceToSqr(player);
+    if (dist < minDist) {
+        minDist = dist;
+        nearest = player;
+    }
+}
+```
+
+### Type Checking
+
+```cpp
+// Fast type check
+if (entity->GetType() == eTYPE_PLAYER) {
+    auto player = dynamic_pointer_cast<Player>(entity);
+    // Do player-specific logic
+}
+
+// Alternative with dynamic_cast
+auto player = dynamic_pointer_cast<Player>(entity);
+if (player) {
+    // It's a player
+}
+```
+
+## See Also
+
+- [Player API](/api/player) - Player-specific entity functionality
+- [Mob API](/api/entity) - Living entity base class
+- [Level API](/api/level) - Entity management in worlds
+- [Chunk API](/api/chunk) - Entity storage in chunks

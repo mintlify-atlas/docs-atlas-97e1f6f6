@@ -1,0 +1,650 @@
+---
+title: "Player API"
+description: "Player movement, inventory, abilities, and multiplayer"
+---
+
+## Overview
+
+The Player API provides functionality for player entities in Minecraft Community Edition, including movement, inventory management, abilities, experience, food, and multiplayer synchronization.
+
+## Class Hierarchy
+
+```
+Entity
+  └── Mob
+        └── Player
+              ├── LocalPlayer (client-side)
+              └── MultiplayerLocalPlayer (client multiplayer)
+```
+
+## Player Class
+
+Represents a player entity in the game.
+
+**Header:** `Minecraft.World/Player.h`  
+**Inherits:** `Mob`, `CommandSender`
+
+### Constants
+
+```cpp
+static const int MAX_NAME_LENGTH = 20;      // 16 + 4
+static const int MAX_HEALTH = 20;
+static const int SWING_DURATION = 6;
+static const int SLEEP_DURATION = 100;
+static const int WAKE_UP_DURATION = 10;
+static const int DEATHFADE_DURATION = 21;
+
+// Chat visibility
+static const int CHAT_VISIBILITY_FULL = 0;
+static const int CHAT_VISIBILITY_SYSTEM = 1;
+static const int CHAT_VISIBILITY_HIDDEN = 2;
+```
+
+### Core Members
+
+```cpp
+shared_ptr<Inventory> inventory;           // Player inventory (hotbar + main)
+Abilities abilities;                       // Flight, invulnerability, etc.
+
+wstring name;                              // Player username
+wstring displayName;                       // Display name (Xbox Live, PSN)
+int dimension;                             // Current dimension ID
+
+int score;                                 // Player score (death counter)
+int experienceLevel;                       // XP level (enchanting)
+int totalExperience;                       // Total XP earned
+float experienceProgress;                  // Progress to next level (0-1)
+
+Stats *stats;                              // Statistics and achievements
+
+bool swinging;                             // Is arm swinging?
+int swingTime;                             // Swing animation timer
+
+AbstractContainerMenu *inventoryMenu;      // Player inventory UI
+AbstractContainerMenu *containerMenu;      // Current open container
+```
+
+### Constructor
+
+<ParamField path="Player(Level* level)" type="constructor">
+  Creates a new player in the specified world.
+  
+  **Parameters:**
+  - `level` - World to spawn player in
+</ParamField>
+
+### Inventory & Items
+
+<ParamField path="getSelectedItem()" type="shared_ptr<ItemInstance>">
+  Gets the currently selected/held item.
+  
+  **Returns:** Item in selected hotbar slot, or null
+</ParamField>
+
+<ParamField path="removeSelectedItem()" type="void">
+  Removes one of the selected item from inventory.
+</ParamField>
+
+<ParamField path="getArmor(int pos)" type="shared_ptr<ItemInstance>">
+  Gets armor piece at slot.
+  
+  **Parameters:**
+  - `pos` - Armor slot (0=helmet, 1=chest, 2=legs, 3=boots)
+</ParamField>
+
+<ParamField path="getArmorValue()" type="int">
+  Gets total armor defense points.
+  
+  **Returns:** Defense value (0-20)
+</ParamField>
+
+<ParamField path="getArmorCoverPercentage()" type="float">
+  Gets armor coverage as percentage.
+  
+  **Returns:** Coverage (0.0-1.0)
+</ParamField>
+
+<ParamField path="getInventorySlot(int slotId)" type="Slot*">
+  Gets inventory slot by ID.
+  
+  **Parameters:**
+  - `slotId` - Slot index
+</ParamField>
+
+### Item Usage
+
+<ParamField path="getUseItem()" type="shared_ptr<ItemInstance>">
+  Gets item currently being used (eating, blocking, etc.).
+</ParamField>
+
+<ParamField path="getUseItemDuration()" type="int">
+  Gets ticks remaining for item use.
+</ParamField>
+
+<ParamField path="isUsingItem()" type="bool">
+  Checks if player is using an item.
+</ParamField>
+
+<ParamField path="getTicksUsingItem()" type="int">
+  Gets ticks item has been in use.
+</ParamField>
+
+<ParamField path="startUsingItem(shared_ptr<ItemInstance> instance, int duration)" type="void">
+  Begins using an item.
+  
+  **Parameters:**
+  - `instance` - Item to use
+  - `duration` - Max use duration in ticks
+</ParamField>
+
+<ParamField path="stopUsingItem()" type="void">
+  Cancels item usage.
+</ParamField>
+
+<ParamField path="releaseUsingItem()" type="void">
+  Completes item usage (bow release, finish eating).
+</ParamField>
+
+<ParamField path="isBlocking()" type="bool">
+  Checks if player is blocking with shield/sword.
+</ParamField>
+
+### Movement & Abilities
+
+<ParamField path="travel(float xa, float ya)" type="void">
+  Handles player movement input.
+  
+  **Parameters:**
+  - `xa` - Strafe input (-1 to 1)
+  - `ya` - Forward input (-1 to 1)
+</ParamField>
+
+<ParamField path="abilities" type="Abilities">
+  Player abilities structure:
+  
+  ```cpp
+  struct Abilities {
+      bool invulnerable;     // Cannot take damage
+      bool flying;           // Currently flying
+      bool canFly;          // Can toggle flight
+      bool instabuild;      // Instant block breaking
+      bool canBuild;        // Can place/break blocks
+      float flyingSpeed;    // Flight speed multiplier
+      float walkingSpeed;   // Walk speed multiplier
+  };
+  ```
+</ParamField>
+
+<ParamField path="onUpdateAbilities()" type="void">
+  Called when abilities are updated.
+  
+  **Note:** Override to sync abilities in multiplayer
+</ParamField>
+
+### Combat
+
+<ParamField path="swing()" type="void">
+  Plays arm swing animation.
+</ParamField>
+
+<ParamField path="attack(shared_ptr<Entity> entity)" type="void">
+  Attacks an entity.
+  
+  **Parameters:**
+  - `entity` - Target to attack
+</ParamField>
+
+<ParamField path="crit(shared_ptr<Entity> entity)" type="void">
+  Plays critical hit effects.
+</ParamField>
+
+<ParamField path="magicCrit(shared_ptr<Entity> entity)" type="void">
+  Plays magic critical hit effects (enchanted weapon).
+</ParamField>
+
+<ParamField path="getDestroySpeed(Tile* tile)" type="float">
+  Gets block breaking speed multiplier.
+  
+  **Returns:** Speed based on tool, enchantments, effects
+</ParamField>
+
+<ParamField path="canDestroy(Tile* tile)" type="bool">
+  Checks if player can break this block type.
+</ParamField>
+
+### Health & Damage
+
+<ParamField path="getMaxHealth()" type="int">
+  Gets maximum health.
+  
+  **Returns:** 20 (10 hearts) by default
+</ParamField>
+
+<ParamField path="hurt(DamageSource* source, int dmg)" type="bool">
+  Applies damage to player.
+  
+  **Parameters:**
+  - `source` - Damage source
+  - `dmg` - Damage amount
+  
+  **Returns:** `true` if damage was applied
+</ParamField>
+
+<ParamField path="die(DamageSource* source)" type="void">
+  Handles player death.
+  
+  **Parameters:**
+  - `source` - Cause of death
+</ParamField>
+
+<ParamField path="respawn()" type="void">
+  Respawns player at spawn point.
+</ParamField>
+
+<ParamField path="isHurt()" type="bool">
+  Checks if player is hurt (health < max).
+</ParamField>
+
+### Food & Exhaustion
+
+<ParamField path="getFoodData()" type="FoodData*">
+  Gets food/hunger data.
+  
+  **Returns:** Pointer to FoodData structure
+</ParamField>
+
+<ParamField path="canEat(bool magicalItem)" type="bool">
+  Checks if player can eat.
+  
+  **Parameters:**
+  - `magicalItem` - Can eat even when full? (golden apple)
+</ParamField>
+
+<ParamField path="causeFoodExhaustion(float amount)" type="void">
+  Adds exhaustion (decreases food over time).
+  
+  **Parameters:**
+  - `amount` - Exhaustion amount
+  
+  **Examples:** 0.025 per meter walked, 0.1 per meter sprinted
+</ParamField>
+
+### Experience
+
+<ParamField path="increaseXp(int i)" type="void">
+  Adds experience points.
+  
+  **Parameters:**
+  - `i` - XP amount to add
+</ParamField>
+
+<ParamField path="withdrawExperienceLevels(int amount)" type="void">
+  Removes experience levels.
+  
+  **Parameters:**
+  - `amount` - Levels to remove
+  
+  **Use case:** Enchanting, anvil repairs
+</ParamField>
+
+<ParamField path="getXpNeededForNextLevel()" type="int">
+  Gets XP needed to reach next level.
+  
+  **Returns:** XP requirement for current level
+</ParamField>
+
+### Sleeping
+
+<ParamField path="startSleepInBed(int x, int y, int z, bool testUse)" type="BedSleepingResult">
+  Attempts to sleep in a bed.
+  
+  **Parameters:**
+  - `x, y, z` - Bed position
+  - `testUse` - Only test, don't actually sleep
+  
+  **Returns:** Result enum (OK, NOT_POSSIBLE_NOW, TOO_FAR_AWAY, etc.)
+</ParamField>
+
+<ParamField path="stopSleepInBed(bool forcefulWakeUp, bool updateLevelList, bool saveRespawnPoint)" type="void">
+  Wakes player from bed.
+  
+  **Parameters:**
+  - `forcefulWakeUp` - Skip wake animation
+  - `updateLevelList` - Update world's sleeping player list
+  - `saveRespawnPoint` - Set spawn to this bed
+</ParamField>
+
+<ParamField path="isSleeping()" type="bool">
+  Checks if player is sleeping.
+</ParamField>
+
+<ParamField path="isSleepingLongEnough()" type="bool">
+  Checks if player has slept long enough to skip night.
+</ParamField>
+
+<ParamField path="getSleepTimer()" type="int">
+  Gets sleep animation timer.
+</ParamField>
+
+<ParamField path="getRespawnPosition()" type="Pos*">
+  Gets bed respawn position.
+</ParamField>
+
+<ParamField path="setRespawnPosition(Pos* respawnPosition)" type="void">
+  Sets respawn point.
+</ParamField>
+
+### Containers & Interaction
+
+<ParamField path="openContainer(shared_ptr<Container> container)" type="bool">
+  Opens a container inventory.
+  
+  **Returns:** `true` if opened successfully
+</ParamField>
+
+<ParamField path="openFurnace(shared_ptr<FurnaceTileEntity> container)" type="bool">
+  Opens furnace UI.
+</ParamField>
+
+<ParamField path="openTrap(shared_ptr<DispenserTileEntity> container)" type="bool">
+  Opens dispenser/dropper UI.
+</ParamField>
+
+<ParamField path="openBrewingStand(shared_ptr<BrewingStandTileEntity> brewingStand)" type="bool">
+  Opens brewing stand UI.
+</ParamField>
+
+<ParamField path="openTrading(shared_ptr<Merchant> traderTarget)" type="bool">
+  Opens trading UI with villager.
+</ParamField>
+
+<ParamField path="startEnchanting(int x, int y, int z)" type="bool">
+  Opens enchantment table UI.
+</ParamField>
+
+<ParamField path="startCrafting(int x, int y, int z)" type="bool">
+  Opens crafting table UI.
+</ParamField>
+
+<ParamField path="closeContainer()" type="void">
+  Closes current container.
+</ParamField>
+
+### Dropping Items
+
+<ParamField path="drop()" type="shared_ptr<ItemEntity>">
+  Drops selected item stack.
+</ParamField>
+
+<ParamField path="drop(shared_ptr<ItemInstance> item)" type="shared_ptr<ItemEntity>">
+  Drops specific item.
+</ParamField>
+
+<ParamField path="drop(shared_ptr<ItemInstance> item, bool randomly)" type="shared_ptr<ItemEntity>">
+  Drops item with optional randomized position.
+</ParamField>
+
+### Statistics
+
+<ParamField path="awardStat(Stat* stat, byteArray param)" type="void">
+  Awards a statistic/achievement.
+  
+  **Parameters:**
+  - `stat` - Statistic to increment
+  - `param` - Additional data
+</ParamField>
+
+<ParamField path="getScore()" type="int">
+  Gets player score.
+  
+  **Returns:** Score value (used as death counter)
+</ParamField>
+
+### Identity & Customization
+
+<ParamField path="getName()" type="wstring">
+  Gets player username.
+</ParamField>
+
+<ParamField path="getDisplayName()" type="wstring">
+  Gets display name (console gamertag/PSN ID).
+</ParamField>
+
+<ParamField path="getXuid()" type="PlayerUID">
+  Gets Xbox User ID (XUID).
+</ParamField>
+
+<ParamField path="setXuid(PlayerUID xuid)" type="void">
+  Sets XUID.
+</ParamField>
+
+<ParamField path="getUUID()" type="wstring">
+  Gets unique player UUID.
+</ParamField>
+
+<ParamField path="setCustomSkin(DWORD skinId)" type="void">
+  Sets custom player skin.
+</ParamField>
+
+<ParamField path="getCustomSkin()" type="DWORD">
+  Gets current custom skin ID.
+</ParamField>
+
+<ParamField path="setCustomCape(DWORD capeId)" type="void">
+  Sets custom cape.
+</ParamField>
+
+### Permissions & Privileges
+
+```cpp
+enum EPlayerGamePrivileges {
+    ePlayerGamePrivilege_CannotMine,
+    ePlayerGamePrivilege_CannotBuild,
+    ePlayerGamePrivilege_CannotAttackMobs,
+    ePlayerGamePrivilege_CannotAttackPlayers,
+    ePlayerGamePrivilege_Op,
+    ePlayerGamePrivilege_CanFly,
+    ePlayerGamePrivilege_ClassicHunger,
+    ePlayerGamePrivilege_Invisible,
+    ePlayerGamePrivilege_Invulnerable,
+    // ... more
+};
+```
+
+<ParamField path="isAllowedToMine()" type="bool">
+  Checks if player can break blocks.
+</ParamField>
+
+<ParamField path="isAllowedToAttackPlayers()" type="bool">
+  Checks if PvP is allowed for this player.
+</ParamField>
+
+<ParamField path="isAllowedToFly()" type="bool">
+  Checks if flight is allowed.
+</ParamField>
+
+<ParamField path="isModerator()" type="bool">
+  Checks if player has operator privileges.
+</ParamField>
+
+<ParamField path="setPlayerGamePrivilege(EPlayerGamePrivileges privilege, unsigned int value)" type="void">
+  Sets a privilege flag.
+</ParamField>
+
+### Dimension Travel
+
+<ParamField path="changeDimension(int i)" type="void">
+  Teleports player to another dimension.
+  
+  **Parameters:**
+  - `i` - Dimension ID (0=Overworld, -1=Nether, 1=End)
+</ParamField>
+
+<ParamField path="handleInsidePortal()" type="void">
+  Handles portal travel timer.
+</ParamField>
+
+<ParamField path="isInsidePortal" type="bool">
+  Is player standing in a portal?
+</ParamField>
+
+<ParamField path="portalTime" type="float">
+  Portal animation timer (0-1).
+</ParamField>
+
+## MultiplayerLocalPlayer Class
+
+Client-side multiplayer player with network synchronization.
+
+**Header:** `Minecraft.Client/MultiplayerLocalPlayer.h`  
+**Inherits:** `LocalPlayer`
+
+### Constructor
+
+<ParamField path="MultiplayerLocalPlayer(Minecraft*, Level*, User*, ClientConnection*)" type="constructor">
+  Creates a multiplayer client player.
+  
+  **Parameters:**
+  - `minecraft` - Game instance
+  - `level` - World
+  - `user` - User profile
+  - `connection` - Server connection
+</ParamField>
+
+### Network Synchronization
+
+<ParamField path="sendPosition()" type="void">
+  Sends position/rotation update to server.
+  
+  **Note:** Called automatically when position changes significantly
+</ParamField>
+
+<ParamField path="tick()" type="void">
+  Updates player and sends position packets.
+  
+  Automatically sends position every 20 ticks or when changed.
+</ParamField>
+
+### Methods
+
+<ParamField path="chat(const wstring& message)" type="void">
+  Sends chat message to server.
+</ParamField>
+
+<ParamField path="swing()" type="void">
+  Swings arm and notifies server.
+</ParamField>
+
+<ParamField path="respawn()" type="void">
+  Requests respawn from server.
+</ParamField>
+
+<ParamField path="hurtTo(int newHealth, ETelemetryChallenges damageSource)" type="void">
+  Sets health from server update.
+  
+  **Parameters:**
+  - `newHealth` - New health value
+  - `damageSource` - Source of damage for telemetry
+</ParamField>
+
+## Example Usage
+
+### Basic Player Access
+
+```cpp
+// Get player from level
+auto player = level->players[0];
+
+// Check player state
+if (player->isSleeping()) {
+    player->stopSleepInBed(false, true, true);
+}
+
+// Get player name
+wstring name = player->getName();
+```
+
+### Inventory Manipulation
+
+```cpp
+// Get held item
+auto heldItem = player->getSelectedItem();
+if (heldItem) {
+    int itemId = heldItem->id;
+    int count = heldItem->count;
+}
+
+// Check armor
+int totalArmor = player->getArmorValue();
+auto helmet = player->getArmor(0);
+```
+
+### Experience & Levels
+
+```cpp
+// Award XP
+player->increaseXp(50);
+
+// Check level
+if (player->experienceLevel >= 30) {
+    // Can enchant at level 30
+}
+
+// Get progress to next level
+float progress = player->experienceProgress;  // 0.0 - 1.0
+```
+
+### Combat & Damage
+
+```cpp
+// Attack entity
+if (auto target = dynamic_pointer_cast<Entity>(targetEntity)) {
+    player->attack(target);
+    
+    // Critical hit?
+    if (player->fallDistance > 0 && !player->onGround) {
+        player->crit(target);
+    }
+}
+
+// Apply damage
+auto source = new EntityDamageSource("mob", attacker);
+player->hurt(source, 5);
+```
+
+### Movement & Abilities
+
+```cpp
+// Enable flight
+player->abilities.canFly = true;
+player->abilities.flying = true;
+player->onUpdateAbilities();
+
+// Set speed
+player->abilities.flyingSpeed = 0.1f;
+player->abilities.walkingSpeed = 0.2f;
+```
+
+### Food & Hunger
+
+```cpp
+// Get food data
+auto food = player->getFoodData();
+int foodLevel = food->getFoodLevel();      // 0-20
+float saturation = food->getSaturation();
+
+// Add exhaustion (mining, sprinting, etc.)
+player->causeFoodExhaustion(0.025f);
+
+// Check if can eat
+if (player->canEat(false)) {
+    // Start eating
+}
+```
+
+## See Also
+
+- [Entity API](/api/entity) - Base entity functionality
+- [Mob API](/api/entity) - Living entity features
+- [Level API](/api/level) - Player management in worlds
+- Inventory API - Item and container management

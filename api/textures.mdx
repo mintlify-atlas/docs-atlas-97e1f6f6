@@ -1,0 +1,747 @@
+---
+title: Texture System
+description: Texture loading, management, and texture pack system
+---
+
+The texture system manages all game textures, texture packs, and dynamic texture loading. It consists of several key classes working together.
+
+## Textures Class
+
+The main `Textures` class handles texture loading, binding, and management.
+
+### Constructor
+
+```cpp
+Textures(TexturePackRepository *skins, Options *options)
+```
+
+Creates a new texture manager.
+
+<ParamField path="skins" type="TexturePackRepository*">
+  Texture pack repository
+</ParamField>
+
+<ParamField path="options" type="Options*">
+  Game options for anaglyph mode, etc.
+</ParamField>
+
+### Texture Loading
+
+#### loadTexture (by name)
+
+```cpp
+int loadTexture(TEXTURE_NAME texId, const wstring& resourceName)
+```
+
+Loads a texture from the texture pack.
+
+<ParamField path="texId" type="TEXTURE_NAME">
+  Texture ID enum value
+</ParamField>
+
+<ParamField path="resourceName" type="const wstring&">
+  Resource path (e.g., "terrain/sun")
+</ParamField>
+
+Returns the OpenGL texture ID.
+
+#### loadTexture (by index)
+
+```cpp
+int loadTexture(int idx)
+```
+
+Loads a pre-indexed texture.
+
+<ParamField path="idx" type="int">
+  Pre-loaded texture index
+</ParamField>
+
+#### getTexture
+
+```cpp
+int getTexture(BufferedImage *img, C4JRender::eTextureFormat format = C4JRender::TEXTURE_FORMAT_RxGyBzAw, bool mipmap = true)
+```
+
+Creates an OpenGL texture from an image.
+
+<ParamField path="img" type="BufferedImage*">
+  Source image
+</ParamField>
+
+<ParamField path="format" type="C4JRender::eTextureFormat" default="TEXTURE_FORMAT_RxGyBzAw">
+  Texture format
+</ParamField>
+
+<ParamField path="mipmap" type="bool" default="true">
+  Generate mipmaps
+</ParamField>
+
+### Texture Binding
+
+#### bindTexture (by name)
+
+```cpp
+void bindTexture(const wstring &resourceName)
+```
+
+Binds a texture by resource name, loading it if necessary.
+
+<ParamField path="resourceName" type="const wstring&">
+  Resource path
+</ParamField>
+
+#### bindTexture (by ID)
+
+```cpp
+void bindTexture(int resourceId)
+```
+
+Binds a pre-loaded texture by ID.
+
+<ParamField path="resourceId" type="int">
+  Texture ID
+</ParamField>
+
+#### bind
+
+```cpp
+void bind(int id)
+```
+
+Binds an OpenGL texture directly.
+
+<ParamField path="id" type="int">
+  OpenGL texture ID
+</ParamField>
+
+#### clearLastBoundId
+
+```cpp
+void clearLastBoundId()
+```
+
+Clears the last bound texture ID, forcing a rebind on next use.
+
+### Dynamic Textures
+
+#### loadHttpTexture
+
+```cpp
+int loadHttpTexture(const wstring& url, const wstring& backup)
+int loadHttpTexture(const wstring& url, int backup)
+```
+
+Loads a texture from an HTTP URL with a fallback.
+
+<ParamField path="url" type="const wstring&">
+  HTTP URL to load texture from
+</ParamField>
+
+<ParamField path="backup" type="const wstring& or int">
+  Fallback texture (resource name or ID)
+</ParamField>
+
+#### addHttpTexture
+
+```cpp
+HttpTexture *addHttpTexture(const wstring& url, HttpTextureProcessor *processor)
+```
+
+Adds an HTTP texture with a custom processor.
+
+<ParamField path="url" type="const wstring&">
+  HTTP URL
+</ParamField>
+
+<ParamField path="processor" type="HttpTextureProcessor*">
+  Custom texture processor
+</ParamField>
+
+#### removeHttpTexture
+
+```cpp
+void removeHttpTexture(const wstring& url)
+```
+
+Removes an HTTP texture from the cache.
+
+#### hasHttpTexture
+
+```cpp
+bool hasHttpTexture(const wstring &url)
+```
+
+Checks if an HTTP texture is loaded.
+
+### Memory Textures (Console-specific)
+
+#### loadMemTexture
+
+```cpp
+int loadMemTexture(const wstring& url, const wstring& backup)
+int loadMemTexture(const wstring& url, int backup)
+```
+
+Loads a texture from memory (for console features like Game Trophy System).
+
+#### addMemTexture
+
+```cpp
+MemTexture *addMemTexture(const wstring& url, MemTextureProcessor *processor)
+```
+
+Adds a memory texture with processor.
+
+#### removeMemTexture
+
+```cpp
+void removeMemTexture(const wstring& url)
+```
+
+Removes a memory texture.
+
+### Texture Updates
+
+#### replaceTexture
+
+```cpp
+void replaceTexture(intArray rawPixels, int w, int h, int id)
+```
+
+Replaces a texture's pixel data (with anaglyph processing).
+
+<ParamField path="rawPixels" type="intArray">
+  Raw ARGB pixel data
+</ParamField>
+
+<ParamField path="w" type="int">
+  Texture width
+</ParamField>
+
+<ParamField path="h" type="int">
+  Texture height
+</ParamField>
+
+<ParamField path="id" type="int">
+  OpenGL texture ID
+</ParamField>
+
+#### replaceTextureDirect
+
+```cpp
+void replaceTextureDirect(intArray rawPixels, int w, int h, int id)
+void replaceTextureDirect(shortArray rawPixels, int w, int h, int id)
+```
+
+Replaces a texture's pixel data directly without processing.
+
+#### releaseTexture
+
+```cpp
+void releaseTexture(int id)
+```
+
+Releases an OpenGL texture.
+
+<ParamField path="id" type="int">
+  OpenGL texture ID to release
+</ParamField>
+
+### Texture Pack Management
+
+#### reloadAll
+
+```cpp
+void reloadAll()
+```
+
+Reloads all textures (called when changing texture packs).
+
+#### stitch
+
+```cpp
+void stitch()
+```
+
+Stitches terrain and item textures into texture atlases.
+
+#### tick
+
+```cpp
+void tick(bool updateTextures, bool tickDynamics = true)
+```
+
+Updates animated textures and dynamic textures.
+
+<ParamField path="updateTextures" type="bool">
+  Whether to update texture data
+</ParamField>
+
+<ParamField path="tickDynamics" type="bool" default="true">
+  Whether to tick dynamic textures (water, lava)
+</ParamField>
+
+### Utility Methods
+
+#### readImage
+
+```cpp
+BufferedImage *readImage(TEXTURE_NAME texId, const wstring& name)
+```
+
+Reads an image from the texture pack.
+
+<ParamField path="texId" type="TEXTURE_NAME">
+  Texture ID
+</ParamField>
+
+<ParamField path="name" type="const wstring&">
+  Resource name
+</ParamField>
+
+#### getMissingIcon
+
+```cpp
+Icon *getMissingIcon(int type)
+```
+
+Gets the missing texture icon.
+
+<ParamField path="type" type="int">
+  Icon type (0 = block, 1 = item)
+</ParamField>
+
+#### IsTUImage / IsOriginalImage
+
+```cpp
+static bool IsTUImage(TEXTURE_NAME texId, const wstring& name)
+static bool IsOriginalImage(TEXTURE_NAME texId, const wstring& name)
+```
+
+Checks if a texture is from a Title Update or original game.
+
+### Static Settings
+
+```cpp
+static bool MIPMAP;
+static C4JRender::eTextureFormat TEXTURE_FORMAT;
+```
+
+Global texture settings for mipmapping and format.
+
+## TexturePackRepository Class
+
+Manages available texture packs and texture pack selection.
+
+### Constructor
+
+```cpp
+TexturePackRepository(File workingDirectory, Minecraft *minecraft)
+```
+
+Creates the texture pack repository.
+
+<ParamField path="workingDirectory" type="File">
+  Directory containing texture packs
+</ParamField>
+
+<ParamField path="minecraft" type="Minecraft*">
+  Minecraft instance
+</ParamField>
+
+### Texture Pack Selection
+
+#### selectSkin
+
+```cpp
+bool selectSkin(TexturePack *skin)
+```
+
+Selects a texture pack.
+
+<ParamField path="skin" type="TexturePack*">
+  Texture pack to select
+</ParamField>
+
+Returns `true` if successful.
+
+#### selectTexturePackById
+
+```cpp
+bool selectTexturePackById(DWORD id)
+```
+
+Selects a texture pack by ID.
+
+<ParamField path="id" type="DWORD">
+  Texture pack ID
+</ParamField>
+
+#### getSelected
+
+```cpp
+TexturePack *getSelected()
+```
+
+Returns the currently selected texture pack.
+
+#### isUsingDefaultSkin
+
+```cpp
+bool isUsingDefaultSkin()
+```
+
+Returns whether the default texture pack is selected.
+
+### Texture Pack Management
+
+#### updateList
+
+```cpp
+void updateList()
+```
+
+Scans for available texture packs and updates the list.
+
+#### getAll
+
+```cpp
+vector<TexturePack *> *getAll()
+```
+
+Returns all available texture packs.
+
+#### getTexturePackById
+
+```cpp
+TexturePack *getTexturePackById(DWORD id)
+```
+
+Gets a texture pack by its ID.
+
+<ParamField path="id" type="DWORD">
+  Texture pack ID
+</ParamField>
+
+#### getTexturePackCount
+
+```cpp
+unsigned int getTexturePackCount()
+```
+
+Returns the number of available texture packs.
+
+#### getTexturePackByIndex
+
+```cpp
+TexturePack *getTexturePackByIndex(unsigned int index)
+```
+
+Gets a texture pack by index.
+
+#### addTexturePackFromDLC
+
+```cpp
+TexturePack *addTexturePackFromDLC(DLCPack *dlcPack, DWORD id)
+```
+
+Adds a texture pack from DLC.
+
+<ParamField path="dlcPack" type="DLCPack*">
+  DLC pack containing texture pack
+</ParamField>
+
+<ParamField path="id" type="DWORD">
+  Texture pack ID
+</ParamField>
+
+### Constants
+
+```cpp
+static const DWORD DEFAULT_TEXTURE_PACK_ID = 0;
+static const DWORD FOLDER_TEST_TEXTURE_PACK_ID = 1;
+static const DWORD DLC_TEST_TEXTURE_PACK_ID = 2;
+```
+
+## AbstractTexturePack Class
+
+Base class for texture pack implementations.
+
+### Constructor
+
+```cpp
+protected:
+AbstractTexturePack(DWORD id, File *file, const wstring &name, TexturePack *fallback)
+```
+
+<ParamField path="id" type="DWORD">
+  Unique texture pack ID
+</ParamField>
+
+<ParamField path="file" type="File*">
+  Texture pack file or directory
+</ParamField>
+
+<ParamField path="name" type="const wstring&">
+  Texture pack name
+</ParamField>
+
+<ParamField path="fallback" type="TexturePack*">
+  Fallback texture pack for missing resources
+</ParamField>
+
+### Resource Access
+
+#### getResource
+
+```cpp
+virtual InputStream *getResource(const wstring &name, bool allowFallback)
+```
+
+Gets a resource from the texture pack.
+
+<ParamField path="name" type="const wstring&">
+  Resource path (e.g., "terrain.png")
+</ParamField>
+
+<ParamField path="allowFallback" type="bool">
+  Whether to use fallback pack if resource not found
+</ParamField>
+
+#### hasFile
+
+```cpp
+virtual bool hasFile(const wstring &name, bool allowFallback)
+virtual bool hasFile(const wstring &name) = 0
+```
+
+Checks if the texture pack contains a file.
+
+#### getImageResource
+
+```cpp
+virtual BufferedImage *getImageResource(const wstring& file, bool filenameHasExtension = false, 
+                                        bool bTitleUpdateTexture = false, const wstring &drive = L"")
+```
+
+Loads an image from the texture pack.
+
+### Pack Information
+
+#### getId
+
+```cpp
+virtual DWORD getId()
+```
+
+Returns the texture pack ID.
+
+#### getName
+
+```cpp
+virtual wstring getName()
+```
+
+Returns the texture pack name.
+
+#### getDesc1 / getDesc2
+
+```cpp
+virtual wstring getDesc1()
+virtual wstring getDesc2()
+```
+
+Returns texture pack description lines.
+
+#### getWorldName
+
+```cpp
+virtual wstring getWorldName()
+```
+
+Returns the associated world name (for world-specific packs).
+
+### Loading/Unloading
+
+#### load
+
+```cpp
+virtual void load(Textures *textures)
+```
+
+Loads the texture pack.
+
+#### unload
+
+```cpp
+virtual void unload(Textures *textures)
+```
+
+Unloads the texture pack.
+
+#### loadUI / unloadUI
+
+```cpp
+virtual void loadUI()
+virtual void unloadUI()
+```
+
+Loads/unloads UI-specific resources.
+
+#### loadColourTable
+
+```cpp
+virtual void loadColourTable()
+```
+
+Loads the color table for UI theming.
+
+#### getColourTable
+
+```cpp
+virtual ColourTable *getColourTable()
+```
+
+Returns the loaded color table.
+
+### Pack Icon
+
+#### getPackIcon
+
+```cpp
+virtual PBYTE getPackIcon(DWORD &dwImageBytes)
+```
+
+Gets the texture pack icon image data.
+
+<ParamField path="dwImageBytes" type="DWORD&">
+  Output: size of image data in bytes
+</ParamField>
+
+Returns pointer to image data.
+
+## Texture Name Enum
+
+Pre-defined texture IDs:
+
+```cpp
+enum TEXTURE_NAME {
+    TN__BLUR__MISC_PUMPKINBLUR,
+    TN__CLAMP__MISC_SHADOW,
+    TN_ART_KZ,
+    TN_ENVIRONMENT_CLOUDS,
+    TN_ENVIRONMENT_RAIN,
+    TN_ENVIRONMENT_SNOW,
+    TN_GUI_GUI,
+    TN_GUI_ICONS,
+    TN_TERRAIN,
+    TN_GUI_ITEMS,
+    // ... many more mob, block, and item textures
+    TN_COUNT
+};
+```
+
+## Example Usage
+
+### Basic Texture Loading
+
+```cpp
+// Create texture manager
+Textures *textures = new Textures(texturePackRepository, options);
+
+// Load a specific texture
+int terrainTexId = textures->loadTexture(TN_TERRAIN, L"terrain.png");
+
+// Bind for rendering
+textures->bindTexture(terrainTexId);
+```
+
+### Changing Texture Packs
+
+```cpp
+TexturePackRepository *repo = new TexturePackRepository(workDir, minecraft);
+
+// Update available packs
+repo->updateList();
+
+// Get all packs
+vector<TexturePack*> *packs = repo->getAll();
+
+// Select a pack
+if (packs->size() > 1) {
+    repo->selectSkin((*packs)[1]);
+    
+    // Reload textures
+    textures->reloadAll();
+}
+```
+
+### Loading Player Skins
+
+```cpp
+// Load player skin from URL
+wstring skinUrl = L"http://example.com/skin.png";
+int skinTexId = textures->loadHttpTexture(skinUrl, TN_MOB_CHAR);
+
+// Bind for player rendering
+textures->bindTexture(skinTexId);
+```
+
+### Animated Textures
+
+```cpp
+// In your render loop
+void renderLoop() {
+    // Update animated textures (water, lava, portals)
+    textures->tick(true, true);
+    
+    // Render world
+    // ...
+}
+```
+
+### Custom Texture Replacement
+
+```cpp
+// Create custom texture data
+intArray pixels; // ARGB format
+pixels.size = 256 * 256;
+pixels.values = new int[pixels.size];
+
+// Fill with custom data
+for (int i = 0; i < pixels.size; i++) {
+    pixels.values[i] = 0xFF00FF00; // Green
+}
+
+// Replace existing texture
+textures->replaceTextureDirect(pixels, 256, 256, textureId);
+```
+
+### Texture Pack Information
+
+```cpp
+TexturePack *selected = repo->getSelected();
+
+wstring name = selected->getName();
+wstring desc1 = selected->getDesc1();
+wstring desc2 = selected->getDesc2();
+DWORD id = selected->getId();
+
+printf("Using: %s\n", name.c_str());
+printf("  %s\n", desc1.c_str());
+printf("  %s\n", desc2.c_str());
+```
+
+## Performance Considerations
+
+<Info>
+  - Texture atlases (stitched terrain/items) reduce draw calls
+  - Mipmaps improve rendering quality but use more VRAM
+  - HTTP textures are cached to avoid repeated downloads
+  - Anaglyph processing is expensive; only enable when needed
+</Info>
+
+<Warning>
+  Calling `reloadAll()` is expensive as it reloads all textures. Only call when changing texture packs or when absolutely necessary.
+</Warning>

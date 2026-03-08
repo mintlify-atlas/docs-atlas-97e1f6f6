@@ -1,0 +1,518 @@
+---
+title: PlayStation Platform
+description: PlayStation 3 and PlayStation 4 (Orbis) platform support
+---
+
+Minecraft Community Edition supports both PlayStation 3 and PlayStation 4 with platform-specific optimizations, including SPU acceleration on PS3 and modern rendering on PS4. Both platforms integrate with PlayStation Network for online features.
+
+## Platform Comparison
+
+<CardGroup cols={2}>
+  <Card title="PlayStation 3" icon="playstation">
+    Cell processor with SPU optimization and PSN integration
+  </Card>
+  <Card title="PlayStation 4 (Orbis)" icon="playstation">
+    Modern x64 architecture with enhanced graphics capabilities
+  </Card>
+</CardGroup>
+
+### Technical Specifications
+
+| Feature | PlayStation 3 | PlayStation 4 (Orbis) |
+|---------|---------------|----------------------|
+| CPU | Cell (PPU + 6 SPUs) | x64 8-core AMD Jaguar |
+| Main RAM | 256 MB XDR | 8 GB GDDR5 unified |
+| Video RAM | 256 MB GDDR3 | Unified with main RAM |
+| Graphics | RSX (NVIDIA-based) | AMD GCN-based GPU |
+| Network API | SQRNetworkManager | SQRNetworkManager |
+| SPU Support | Yes (6 SPUs) | No (x64 architecture) |
+| SDK | PS3 SDK | PS4 SDK (Orbis) |
+
+## PlayStation 3 Platform
+
+### Directory Structure
+
+```
+Minecraft.Client/PS3/
+├── PS3_App.cpp/h               # Application lifecycle
+├── PS3_Minecraft.cpp           # Main game implementation
+├── PS3_UIController.cpp/h      # UI controller
+├── PS3_PlayerUID.cpp/h         # PSN player identification
+├── Minecraft_Macros.h          # Platform macros
+├── PS3ProductCodes.bin         # Product configuration
+├── SPU_Tasks/                  # SPU task implementations
+│   ├── SPU_Tasks.sln
+│   ├── ChunkUpdate/            # Chunk processing on SPU
+│   ├── CompressedTile/         # Tile compression
+│   ├── CompressedTileStorage_compress/
+│   ├── LevelRenderer_cull/     # Rendering culling
+│   ├── LevelRenderer_FindNearestChunk/
+│   ├── Texture_blit/           # Texture operations
+│   └── mssspurs.elf            # SPU runtime
+├── Network/                    # PSN networking
+├── PS3Extras/                  # Development tools
+│   └── HeapInspector/          # Memory debugging
+├── Media/                      # Assets
+├── Edge/                       # Edge library
+└── DATA/                       # Game data
+```
+
+Reference: `Minecraft.Client/PS3/`
+
+### SPU Task Optimization
+
+The PS3 version leverages the Cell processor's SPUs (Synergistic Processing Units) for parallel processing:
+
+#### SPU Task Projects
+
+```xml
+<!-- SPU_Tasks.sln - 6 SPU task implementations -->
+- ChunkUpdate              # Parallel chunk updates
+- CompressedTile           # Tile compression on SPU
+- CompressedTileStorage_compress  # Storage compression
+- LevelRenderer_cull       # View frustum culling
+- LevelRenderer_FindNearestChunk  # Spatial queries
+- Texture_blit             # Texture operations
+```
+
+Reference: `PS3/SPU_Tasks/SPU_Tasks.sln:4-15`
+
+#### SPU Task Benefits
+
+<CardGroup cols={2}>
+  <Card title="Chunk Processing" icon="cubes">
+    Parallel chunk updates across multiple SPUs
+  </Card>
+  <Card title="Rendering Culling" icon="eye">
+    Fast frustum culling on SPUs
+  </Card>
+  <Card title="Compression" icon="compress">
+    Tile and storage compression offloaded to SPUs
+  </Card>
+  <Card title="Texture Operations" icon="image">
+    Parallel texture blitting and processing
+  </Card>
+</CardGroup>
+
+### PS3 Network Integration
+
+PS3 uses the Sony networking layer:
+
+```cpp
+class CPlatformNetworkManagerSony : public CPlatformNetworkManager, ISQRNetworkManagerListener
+{
+private:
+    SQRNetworkManager *m_pSQRNet;  // Sony network manager
+    vector<SQRNetworkPlayer *> m_machineSQRPrimaryPlayers;
+    
+public:
+    // ISQRNetworkManagerListener implementation
+    virtual void HandleDataReceived(
+        SQRNetworkPlayer *playerFrom,
+        SQRNetworkPlayer *playerTo,
+        unsigned char *data,
+        unsigned int dataSize
+    );
+    virtual void HandlePlayerJoined(SQRNetworkPlayer *player);
+    virtual void HandlePlayerLeaving(SQRNetworkPlayer *player);
+    virtual void HandleStateChange(
+        SQRNetworkManager::eSQRNetworkManagerState oldState,
+        SQRNetworkManager::eSQRNetworkManagerState newState,
+        bool idleReasonIsSessionFull
+    );
+};
+```
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:16-187`
+
+### Player Identification
+
+```cpp
+class PS3_PlayerUID {
+    // PlayStation Network unique player identification
+    // Handles PSN user sessions and profiles
+};
+```
+
+Reference: `PS3/PS3_PlayerUID.h`
+
+### PS3 Search Configuration
+
+```cpp
+// Session search delay for PS3
+#define MINECRAFT_PS3ROOM_SEARCH_DELAY_MILLISECONDS 30000
+```
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:11`
+
+## PlayStation 4 (Orbis) Platform
+
+### Directory Structure
+
+```
+Minecraft.Client/Orbis/
+├── Orbis_App.cpp/h             # Application lifecycle
+├── Orbis_Minecraft.cpp         # Main game implementation
+├── Orbis_UIController.cpp/h    # UI controller
+├── Orbis_PlayerUID.cpp/h       # PSN player identification
+├── Minecraft_Macros.h          # Platform macros (3-bit poptime)
+├── PS4ProductCodes.bin         # Product configuration
+├── ps4__np_conf.h              # PSN configuration
+├── user_malloc.cpp             # Custom memory allocator
+├── user_malloc_for_tls.cpp     # TLS memory management
+├── user_new.cpp                # Custom new operator
+├── Network/                    # PSN networking
+├── OrbisExtras/               # Platform utilities
+├── GameConfig/                 # Configuration
+├── session_image.jpg/png       # Session preview images
+└── min/                        # Minified resources
+```
+
+Reference: `Minecraft.Client/Orbis/`
+
+### Orbis Macro Differences
+
+PS4 has a slightly different macro definition:
+
+```cpp
+// PS4 uses 3 bits for poptime (vs 11 bits unused on other platforms)
+// 3 bit user index
+// 5 bits alpha
+// 1 bit decoration
+// 11 bits unused (was aux val, moved to item bitmask)
+// 6 bits count
+// 6 bits scale
+```
+
+Reference: `Orbis/Minecraft_Macros.h:7`
+
+### Custom Memory Management
+
+PS4 implements custom memory allocators:
+
+```cpp
+// user_malloc.cpp - Custom malloc implementation
+// user_malloc_for_tls.cpp - Thread-local storage allocation
+// user_new.cpp - Custom new/delete operators
+```
+
+These optimize memory allocation for the PS4's unified memory architecture.
+
+Reference: `Orbis/user_malloc.cpp`, `Orbis/user_new.cpp`
+
+### PSN Configuration
+
+```cpp
+// ps4__np_conf.h - PlayStation Network configuration
+// Defines title ID, age rating, features, etc.
+```
+
+Reference: `Orbis/ps4__np_conf.h`
+
+## Shared PlayStation Features
+
+### Sony Network Manager
+
+Both platforms use `SQRNetworkManager` with platform-specific implementations:
+
+```cpp
+class CPlatformNetworkManagerSony : public CPlatformNetworkManager, ISQRNetworkManagerListener
+{
+private:
+    SQRNetworkManager *m_pSQRNet;
+    
+    // PlayStation-specific session management
+    vector<FriendSessionInfo *> friendsSessions;
+    int m_searchResultsCount;
+    SQRNetworkManager::SessionSearchResult *m_pSearchResults;
+    
+public:
+    virtual vector<FriendSessionInfo *> *GetSessionList(int iPad, int localPlayers, bool partyOnly);
+    virtual void GetFullFriendSessionInfo(
+        FriendSessionInfo *foundSession,
+        void (*FriendSessionUpdatedFn)(bool success, void *pParam),
+        void *pParam
+    );
+    
+    // PSN presence integration
+    static void SetSQRPresenceInfoFromExtData(
+        SQRNetworkManager::PresenceSyncInfo *presence,
+        void *pExtData,
+        SceNpMatching2RoomId roomId,
+        SceNpMatching2ServerId serverId
+    );
+};
+```
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:85-187`
+
+### PlayStation Network Features
+
+<CardGroup cols={2}>
+  <Card title="Matchmaking" icon="users">
+    PSN room-based matchmaking and session search
+  </Card>
+  <Card title="Trophies" icon="trophy">
+    PlayStation trophy integration
+  </Card>
+  <Card title="Friends" icon="user-group">
+    PSN friends list and invites
+  </Card>
+  <Card title="Cloud Saves" icon="cloud">
+    Cross-platform save synchronization
+  </Card>
+</CardGroup>
+
+### Session Management
+
+```cpp
+virtual void HandleInviteReceived(
+    int userIndex,
+    const SQRNetworkManager::PresenceSyncInfo *pInviteInfo
+);
+
+virtual void HandleStateChange(
+    SQRNetworkManager::eSQRNetworkManagerState oldState,
+    SQRNetworkManager::eSQRNetworkManagerState newState,
+    bool idleReasonIsSessionFull
+);
+
+virtual void HandleDisconnect(bool bLostRoomOnly, bool bPSNSignOut=false);
+```
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:179-183`
+
+### Player Resynchronization
+
+```cpp
+virtual void HandleResyncPlayerRequest(SQRNetworkPlayer **aPlayers);
+```
+
+PlayStation platforms support player resync for recovering from network issues.
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:180`
+
+## Build Configurations
+
+Both platforms support the same build types:
+
+| Configuration | PS3 | PS4 (Orbis) |
+|--------------|-----|-------------|
+| Debug | ✓ | ✓ |
+| Release | ✓ | ✓ |
+| ReleaseForArt | ✓ | ✓ |
+| ContentPackage | ✓ | ✓ |
+
+Reference: `MinecraftConsoles.sln:15, 33-42`
+
+## Leaderboards
+
+PlayStation-specific leaderboard implementations:
+
+```
+Leaderboards/
+├── LeaderboardManager.h/cpp
+└── [Sony-specific PSN integration]
+```
+
+Both platforms integrate with PSN leaderboards.
+
+## Content and Media
+
+### Session Images
+
+Both platforms support session preview images for PSN:
+
+```cpp
+// PS3: Media/session_image.*
+// PS4: session_image.jpg, session_image.png
+```
+
+These images appear in the PSN UI when browsing sessions.
+
+### Product Codes
+
+```
+PS3ProductCodes.bin  # PS3 SKU and region codes
+PS4ProductCodes.bin  # PS4 SKU and region codes
+```
+
+These files contain platform-specific product identifiers.
+
+## Build Instructions
+
+### PlayStation 3
+
+<Steps>
+  <Step title="Install PS3 SDK">
+    Install the PlayStation 3 Software Development Kit
+  </Step>
+  
+  <Step title="Configure ProDG">
+    Set up ProDG or SN Systems debugger
+  </Step>
+  
+  <Step title="Select PS3 Platform">
+    Choose "PS3" from the platform configuration in Visual Studio
+  </Step>
+  
+  <Step title="Build SPU Tasks">
+    Build SPU tasks first using `SPU_Tasks.sln`
+  </Step>
+  
+  <Step title="Build Main Game">
+    Build the main game with PS3 configuration
+  </Step>
+  
+  <Step title="Deploy">
+    Deploy to PS3 devkit
+  </Step>
+</Steps>
+
+### PlayStation 4
+
+<Steps>
+  <Step title="Install PS4 SDK">
+    Install the PlayStation 4 Software Development Kit (Orbis SDK)
+  </Step>
+  
+  <Step title="Configure DevKit">
+    Set up your PS4 development kit
+  </Step>
+  
+  <Step title="Select ORBIS Platform">
+    Choose "ORBIS" from the platform configuration
+  </Step>
+  
+  <Step title="Build Package">
+    Build the application package
+  </Step>
+  
+  <Step title="Deploy and Test">
+    Deploy to PS4 devkit and test
+  </Step>
+</Steps>
+
+## Performance Optimization
+
+### PlayStation 3 Optimization
+
+<AccordionGroup>
+  <Accordion title="SPU Utilization">
+    - Offload chunk updates to SPUs
+    - Parallel rendering culling on SPUs
+    - Texture compression on SPUs
+    - Use SPURS (SPU Runtime System) for task management
+  </Accordion>
+  
+  <Accordion title="Memory Management">
+    - Split memory: 256 MB main + 256 MB video
+    - Careful XDR/GDDR3 allocation
+    - Use heap inspector for debugging
+    - Minimize main-video memory transfers
+  </Accordion>
+  
+  <Accordion title="RSX GPU Optimization">
+    - Batch rendering calls
+    - Optimize vertex/fragment shaders
+    - Use GPU memory efficiently (256 MB limit)
+  </Accordion>
+</AccordionGroup>
+
+### PlayStation 4 Optimization
+
+<AccordionGroup>
+  <Accordion title="Unified Memory">
+    - Take advantage of 8 GB unified GDDR5
+    - Optimize memory allocators (custom malloc)
+    - Efficient texture streaming
+  </Accordion>
+  
+  <Accordion title="CPU Performance">
+    - SIMD optimization for x64
+    - Multi-threaded chunk processing
+    - Use all 8 Jaguar cores effectively
+  </Accordion>
+  
+  <Accordion title="GPU Features">
+    - Modern shader features (compute shaders)
+    - Async compute for parallelism
+    - Efficient GCN-optimized rendering
+  </Accordion>
+</AccordionGroup>
+
+## Development Tools
+
+### PS3 Heap Inspector
+
+```
+PS3/PS3Extras/HeapInspector/
+├── Samples/
+│   ├── Hook/
+│   ├── Manual/
+│   ├── MultiThreadedHook/
+│   └── ReplaceNewDelete/
+└── Server/
+```
+
+The Heap Inspector helps debug memory issues on PS3.
+
+Reference: `PS3/PS3Extras/HeapInspector/`
+
+### Assert System
+
+```
+Assert/  # Custom assertion system for development
+```
+
+Both platforms include debug assertion frameworks.
+
+## Common Issues
+
+<Warning>
+  PlayStation development requires official Sony development kits and signed NDAs. Retail consoles cannot be used for development.
+</Warning>
+
+<AccordionGroup>
+  <Accordion title="SPU Task Crashes (PS3)">
+    Ensure SPU tasks are properly built and linked. Check SPU memory alignment and DMA transfers.
+  </Accordion>
+  
+  <Accordion title="PSN Connection Issues">
+    Verify PSN configuration and network settings. Check that np_conf.h is properly configured for your title.
+  </Accordion>
+  
+  <Accordion title="Memory Fragmentation">
+    Use custom allocators and monitor heap fragmentation, especially on PS3 with limited RAM.
+  </Accordion>
+  
+  <Accordion title="Cross-Platform Saves">
+    Ensure save data format compatibility between PS3/PS4/Vita for cloud save features.
+  </Accordion>
+</AccordionGroup>
+
+## Cross-Platform Features
+
+PlayStation platforms support cross-save and some cross-play features:
+
+- Save transfer between PS3, PS4, and Vita
+- Shared trophy lists
+- PSN friends integration
+- Cloud save synchronization
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="PS Vita" href="/platforms/psvita">
+    Learn about the handheld Vita platform
+  </Card>
+  <Card title="Networking" href="/architecture/networking">
+    Deep dive into networking architecture
+  </Card>
+  <Card title="Rendering" href="/rendering/overview">
+    Understand the rendering pipeline
+  </Card>
+  <Card title="Xbox Platform" href="/platforms/xbox">
+    Compare with Xbox implementation
+  </Card>
+</CardGroup>

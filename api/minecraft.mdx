@@ -1,0 +1,513 @@
+---
+title: Minecraft Class
+description: Main client class for Minecraft Community Edition
+---
+
+The `Minecraft` class is the core client-side class that manages the game instance, including rendering, player management, level handling, and game loop execution.
+
+## Constructor
+
+```cpp
+Minecraft(Component *mouseComponent, Canvas *parent, MinecraftApplet *minecraftApplet, 
+          int width, int height, bool fullscreen)
+```
+
+Creates a new Minecraft game instance.
+
+<ParamField path="mouseComponent" type="Component*">
+  Component for mouse input handling
+</ParamField>
+
+<ParamField path="parent" type="Canvas*">
+  Parent canvas for rendering
+</ParamField>
+
+<ParamField path="minecraftApplet" type="MinecraftApplet*">
+  Applet context (can be NULL)
+</ParamField>
+
+<ParamField path="width" type="int">
+  Display width
+</ParamField>
+
+<ParamField path="height" type="int">
+  Display height
+</ParamField>
+
+<ParamField path="fullscreen" type="bool">
+  Whether to run in fullscreen mode
+</ParamField>
+
+## Core Methods
+
+### init
+
+```cpp
+void init()
+```
+
+Initializes the Minecraft game instance, setting up textures, fonts, renderers, and other core systems.
+
+### run
+
+```cpp
+void run()
+```
+
+Starts the main game loop. This method runs continuously until the game is stopped.
+
+### run_middle
+
+```cpp
+void run_middle()
+```
+
+Executes the middle portion of the game loop. Split from `run()` to allow integration with platform-specific game loops (Xbox, PlayStation).
+
+### run_end
+
+```cpp
+void run_end()
+```
+
+Executes the end portion of the game loop and cleanup.
+
+### tick
+
+```cpp
+void tick(bool bFirst, bool bUpdateTextures)
+```
+
+Updates game state for one tick (called 20 times per second).
+
+<ParamField path="bFirst" type="bool">
+  True for the first active viewport in splitscreen
+</ParamField>
+
+<ParamField path="bUpdateTextures" type="bool">
+  True if renderer textures should be updated
+</ParamField>
+
+### destroy
+
+```cpp
+void destroy()
+```
+
+Cleans up and destroys the Minecraft instance, releasing all resources.
+
+## Level Management
+
+### setLevel
+
+```cpp
+void setLevel(MultiPlayerLevel *level, int message = -1, 
+              shared_ptr<Player> forceInsertPlayer = nullptr, 
+              bool doForceStatsSave = true, bool bPrimaryPlayerSignedOut = false)
+```
+
+Sets the active level/world.
+
+<ParamField path="level" type="MultiPlayerLevel*">
+  The level to set as active
+</ParamField>
+
+<ParamField path="message" type="int" default="-1">
+  Message ID to display during level transition
+</ParamField>
+
+<ParamField path="forceInsertPlayer" type="shared_ptr<Player>" default="nullptr">
+  Player to force insert into the level
+</ParamField>
+
+<ParamField path="doForceStatsSave" type="bool" default="true">
+  Whether to force save player statistics
+</ParamField>
+
+<ParamField path="bPrimaryPlayerSignedOut" type="bool" default="false">
+  Whether the primary player signed out
+</ParamField>
+
+### getLevel
+
+```cpp
+MultiPlayerLevel *getLevel(int dimension)
+```
+
+Gets the level for a specific dimension.
+
+<ParamField path="dimension" type="int">
+  Dimension ID (0 = Overworld, -1 = Nether, 1 = The End)
+</ParamField>
+
+### selectLevel
+
+```cpp
+void selectLevel(ConsoleSaveFile *saveFile, const wstring& levelId, 
+                 const wstring& levelName, LevelSettings *levelSettings)
+```
+
+Selects and loads a level from a save file.
+
+### releaseLevel
+
+```cpp
+void releaseLevel(int message)
+```
+
+Releases the current level and displays a message.
+
+## Player Management
+
+### createPrimaryLocalPlayer
+
+```cpp
+void createPrimaryLocalPlayer(int iPad)
+```
+
+Creates the primary local player for a given controller/input device.
+
+<ParamField path="iPad" type="int">
+  Input device index (0-3 for Xbox/PlayStation controllers)
+</ParamField>
+
+### createExtraLocalPlayer
+
+```cpp
+shared_ptr<MultiplayerLocalPlayer> createExtraLocalPlayer(
+    int idx, const wstring& name, int pad, int iDimension, 
+    ClientConnection *clientConnection = NULL, 
+    MultiPlayerLevel *levelpassedin = NULL)
+```
+
+Creates an additional local player for splitscreen multiplayer.
+
+<ParamField path="idx" type="int">
+  Player index (0-3)
+</ParamField>
+
+<ParamField path="name" type="const wstring&">
+  Player name
+</ParamField>
+
+<ParamField path="pad" type="int">
+  Controller pad index
+</ParamField>
+
+<ParamField path="iDimension" type="int">
+  Starting dimension
+</ParamField>
+
+### addLocalPlayer
+
+```cpp
+bool addLocalPlayer(int idx)
+```
+
+Adds a local player to the game and rearranges the screen for splitscreen.
+
+### removeLocalPlayerIdx
+
+```cpp
+void removeLocalPlayerIdx(int idx)
+```
+
+Removes a local player from the game.
+
+### setLocalPlayerIdx
+
+```cpp
+bool setLocalPlayerIdx(int idx)
+```
+
+Sets the active local player index.
+
+### getLocalPlayerIdx
+
+```cpp
+int getLocalPlayerIdx()
+```
+
+Gets the currently active local player index.
+
+## Screen Management
+
+### setScreen
+
+```cpp
+void setScreen(Screen *screen)
+```
+
+Sets the current screen/menu.
+
+<ParamField path="screen" type="Screen*">
+  The screen to display (NULL for in-game)
+</ParamField>
+
+### getScreen
+
+```cpp
+Screen *getScreen()
+```
+
+Returns the currently displayed screen.
+
+### pauseGame
+
+```cpp
+void pauseGame()
+```
+
+Pauses the game and displays the pause menu.
+
+## Connection Management
+
+### connectTo
+
+```cpp
+void connectTo(const wstring& server, int port)
+```
+
+Connects to a multiplayer server.
+
+<ParamField path="server" type="const wstring&">
+  Server address or hostname
+</ParamField>
+
+<ParamField path="port" type="int">
+  Server port number
+</ParamField>
+
+### getConnection
+
+```cpp
+ClientConnection *getConnection(int iPad)
+```
+
+Gets the client connection for a specific player.
+
+<ParamField path="iPad" type="int">
+  Player input device index
+</ParamField>
+
+### clearConnectionFailed
+
+```cpp
+void clearConnectionFailed()
+```
+
+Clears connection failure flags.
+
+## Utility Methods
+
+### GetInstance
+
+```cpp
+static Minecraft *GetInstance()
+```
+
+Returns the singleton Minecraft instance.
+
+### getAspectRatio
+
+```cpp
+float getAspectRatio() const
+```
+
+Returns the true physical aspect ratio for perspective projection.
+
+### getLevelSource
+
+```cpp
+LevelStorageSource *getLevelSource()
+```
+
+Returns the level storage source for loading/saving worlds.
+
+### getWorkingDirectory
+
+```cpp
+static File getWorkingDirectory()
+static File getWorkingDirectory(const wstring& applicationName)
+```
+
+Gets the game's working directory.
+
+### onWindowResize
+
+```cpp
+void onWindowResize(int width, int height)
+```
+
+Handles window resize events.
+
+### emergencySave
+
+```cpp
+void emergencySave()
+```
+
+Performs an emergency save of the current game state.
+
+## Public Member Variables
+
+<ParamField path="width" type="int">
+  Current display width
+</ParamField>
+
+<ParamField path="height" type="int">
+  Current display height
+</ParamField>
+
+<ParamField path="width_phys" type="int">
+  Physical framebuffer width
+</ParamField>
+
+<ParamField path="height_phys" type="int">
+  Physical framebuffer height
+</ParamField>
+
+<ParamField path="level" type="MultiPlayerLevel*">
+  Current active level
+</ParamField>
+
+<ParamField path="player" type="shared_ptr<MultiplayerLocalPlayer>">
+  Current local player
+</ParamField>
+
+<ParamField path="localplayers" type="shared_ptr<MultiplayerLocalPlayer>[4]">
+  Array of all local players for splitscreen
+</ParamField>
+
+<ParamField path="gameMode" type="MultiPlayerGameMode*">
+  Current game mode handler
+</ParamField>
+
+<ParamField path="textures" type="Textures*">
+  Texture manager
+</ParamField>
+
+<ParamField path="options" type="Options*">
+  Game options and settings
+</ParamField>
+
+<ParamField path="soundEngine" type="SoundEngine*">
+  Sound and music manager
+</ParamField>
+
+<ParamField path="gui" type="Gui*">
+  In-game GUI renderer
+</ParamField>
+
+<ParamField path="levelRenderer" type="LevelRenderer*">
+  Level/world renderer
+</ParamField>
+
+<ParamField path="gameRenderer" type="GameRenderer*">
+  Main game renderer
+</ParamField>
+
+<ParamField path="pause" type="volatile bool">
+  Whether the game is paused
+</ParamField>
+
+<ParamField path="running" type="volatile bool">
+  Whether the game is running
+</ParamField>
+
+<ParamField path="skins" type="TexturePackRepository*">
+  Texture pack/skin repository
+</ParamField>
+
+## Static Constants
+
+```cpp
+static const wstring VERSION_STRING;
+```
+
+The game version string.
+
+```cpp
+static const int frameTimes_length = 512;
+static __int64 frameTimes[frameTimes_length];
+```
+
+Frame timing data for performance monitoring.
+
+```cpp
+static const int tickTimes_length = 512;
+static __int64 tickTimes[tickTimes_length];
+```
+
+Tick timing data for performance monitoring.
+
+## Example Usage
+
+### Creating a Minecraft Instance
+
+```cpp
+// Create Minecraft instance
+Minecraft *minecraft = new Minecraft(mouseComponent, canvas, NULL, 1280, 720, false);
+
+// Initialize the game
+minecraft->init();
+
+// Start the game loop
+minecraft->run();
+```
+
+### Loading a World
+
+```cpp
+// Get the Minecraft instance
+Minecraft *minecraft = Minecraft::GetInstance();
+
+// Load a level
+LevelSettings settings;
+minecraft->selectLevel(saveFile, L"world1", L"My World", &settings);
+```
+
+### Managing Splitscreen Players
+
+```cpp
+// Add a second player for splitscreen
+minecraft->addLocalPlayer(1);
+
+// Create the player
+auto player2 = minecraft->createExtraLocalPlayer(1, L"Player2", 1, 0);
+
+// Switch active player
+minecraft->setLocalPlayerIdx(1);
+
+// Remove player when done
+minecraft->removeLocalPlayerIdx(1);
+```
+
+### Connecting to a Server
+
+```cpp
+// Connect to multiplayer server
+minecraft->connectTo(L"192.168.1.100", 25565);
+
+// Check connection status
+ClientConnection *conn = minecraft->getConnection(0);
+if (conn && conn->isConnected()) {
+    // Successfully connected
+}
+```
+
+## Thread Safety
+
+<Warning>
+  The `setLevel` method uses a critical section (`m_setLevelCS`). Always ensure proper synchronization when modifying level state from multiple threads.
+</Warning>
+
+## Platform Considerations
+
+The Minecraft class includes platform-specific code for:
+- Xbox (DURANGO)
+- PlayStation (ORBIS)
+- PC (WINDOWS64)
+- PS Vita (PSVITA)
+
+Widescreen support maintains vertical FOV while adjusting horizontal FOV based on the physical aspect ratio.

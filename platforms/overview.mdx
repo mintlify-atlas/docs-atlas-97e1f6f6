@@ -1,0 +1,194 @@
+---
+title: Platform Support Overview
+description: Multi-platform architecture and build system for Minecraft Community Edition
+---
+
+Minecraft Community Edition supports six major gaming platforms through a unified codebase with platform-specific optimizations. The game uses a shared core with platform abstraction layers to maximize code reuse while leveraging platform-specific features.
+
+## Supported Platforms
+
+<CardGroup cols={3}>
+  <Card title="Windows 64-bit" icon="windows" href="/platforms/windows">
+    Desktop platform with DirectX 11 rendering and keyboard/mouse support
+  </Card>
+  <Card title="Xbox 360" icon="xbox" href="/platforms/xbox">
+    Legacy Xbox console with XUI interface and Xbox Live integration
+  </Card>
+  <Card title="Xbox One" icon="xbox" href="/platforms/xbox">
+    Durango platform with enhanced graphics and cloud features
+  </Card>
+  <Card title="PlayStation 3" icon="playstation" href="/platforms/playstation">
+    PS3 with SPU optimization and PlayStation Network
+  </Card>
+  <Card title="PlayStation 4" icon="playstation" href="/platforms/playstation">
+    Orbis platform with modern rendering capabilities
+  </Card>
+  <Card title="PS Vita" icon="mobile" href="/platforms/psvita">
+    Handheld platform with touch controls and ad-hoc networking
+  </Card>
+</CardGroup>
+
+## Build Targets
+
+The main solution file `MinecraftConsoles.sln` defines build configurations for all platforms:
+
+### Platforms
+- **Windows64** - 64-bit Windows desktop (x64)
+- **Xbox 360** - Xbox 360 console
+- **Durango** - Xbox One (codename Durango)
+- **PS3** - PlayStation 3
+- **ORBIS** - PlayStation 4 (codename Orbis)
+- **PSVita** - PlayStation Vita
+
+### Build Configurations
+
+| Configuration | Purpose |
+|--------------|----------|
+| `Debug` | Development builds with full debugging symbols |
+| `Release` | Optimized builds for final deployment |
+| `ReleaseForArt` | Specialized builds for asset pipeline testing |
+| `ContentPackage` | Packaging builds for content distribution |
+| `ContentPackage_NO_TU` | Packaging without title updates |
+| `CONTENTPACKAGE_SYMBOLS` | Packaging with debug symbols |
+
+Reference: `MinecraftConsoles.sln:12-49`
+
+## Platform Abstraction Strategy
+
+The codebase uses several abstraction techniques to maintain cross-platform compatibility:
+
+### Shared Code Architecture
+
+```
+Minecraft.World/          # Platform-agnostic game logic
+  ├── Level.h/cpp         # World management
+  ├── Tile.h/cpp          # Block definitions
+  ├── Entity.h/cpp        # Entity system
+  └── Recipes.h/cpp       # Crafting system
+
+Minecraft.Client/         # Platform-specific implementations
+  ├── Common/             # Shared client code
+  ├── Windows64/          # Windows-specific
+  ├── Xbox/               # Xbox 360-specific
+  ├── Durango/            # Xbox One-specific
+  ├── PS3/                # PS3-specific
+  ├── Orbis/              # PS4-specific
+  └── PSVita/             # Vita-specific
+```
+
+### Platform-Specific Directories
+
+Each platform directory contains:
+
+- **App Layer** - Platform initialization and lifecycle management
+- **Network Layer** - Platform network APIs (Xbox Live, PSN, etc.)
+- **UI Controller** - Platform-specific UI rendering
+- **Input Handling** - Controller, keyboard, or touch input
+- **Storage** - Save game and settings management
+- **Social Features** - Achievements, leaderboards, friends
+
+### Network Abstraction
+
+The networking layer uses platform-specific managers that implement a common interface:
+
+| Platform | Network Manager | Technology |
+|----------|----------------|------------|
+| Xbox 360 | `PlatformNetworkManagerXbox` | QNET |
+| Xbox One | `PlatformNetworkManagerDurango` | DQRNetworkManager |
+| PlayStation | `PlatformNetworkManagerSony` | SQRNetworkManager |
+| Windows | `PlatformNetworkManagerStub` | Winsock |
+
+Reference: `Minecraft.Client/*/Network/`
+
+## Common Macros and Definitions
+
+All platforms share common macro definitions for data packing and game state management:
+
+### Slot Display Bitmasks
+
+```cpp
+// 3 bit user index, 5 bits alpha, 1 bit decoration,
+// 3 bits poptime, 6 bits count, 6 bits scale
+#define MAKE_SLOTDISPLAY_DATA_BITMASK(uiUserIndex, uiAlpha, bDecorations, uiCount, uiScale, uiPopTime)
+
+// 16 bits for id, 15 bits for aux value, 1 bit for foil
+#define MAKE_SLOTDISPLAY_ITEM_BITMASK(uiId, uiAuxValue, bFoil)
+```
+
+### Skin Selection Encoding
+
+```cpp
+// Encode player skin selection (DLC vs custom)
+#define MAKE_SKIN_BITMASK(bDlcSkin, dwSkinId)
+#define GET_IS_DLC_SKIN_FROM_BITMASK(uiBitmask)
+```
+
+Reference: `Minecraft.Client/*/Minecraft_Macros.h`
+
+## Platform-Specific Features
+
+<AccordionGroup>
+  <Accordion title="Windows Features">
+    - DirectX 11 rendering pipeline
+    - Keyboard and mouse input
+    - HTTP-based storage for dev/testing
+    - Winsock networking
+  </Accordion>
+  
+  <Accordion title="Xbox Features">
+    - Xbox Live integration (QNET for 360, DQR for One)
+    - XUI interface system
+    - Achievement and leaderboard support
+    - Voice chat and party system
+    - Cloud save synchronization (Xbox One)
+  </Accordion>
+  
+  <Accordion title="PlayStation Features">
+    - PlayStation Network integration
+    - SPU optimization (PS3 only)
+    - Trophy support
+    - Cross-save between PS3/PS4/Vita
+    - Ad-hoc networking (Vita)
+  </Accordion>
+</AccordionGroup>
+
+## Memory and Performance
+
+Each platform has unique constraints:
+
+| Platform | Main RAM | Video RAM | CPU Architecture |
+|----------|----------|-----------|------------------|
+| Windows 64 | System-dependent | GPU-dependent | x64 |
+| Xbox 360 | 512 MB shared | - | PowerPC tri-core |
+| Xbox One | 8 GB (5 GB available) | Shared | x64 8-core |
+| PS3 | 256 MB + 256 MB VRAM | 256 MB | Cell (PPU + 6 SPUs) |
+| PS4 | 8 GB shared | Shared | x64 8-core |
+| PS Vita | 512 MB shared | Shared | ARM quad-core |
+
+## Build Dependencies
+
+The solution contains two main projects:
+
+1. **Minecraft.World** - Platform-independent game logic library
+2. **Minecraft.Client** - Platform-specific client (depends on Minecraft.World)
+
+Reference: `MinecraftConsoles.sln:4-10`
+
+## Getting Started
+
+Select your target platform to learn about specific build requirements and features:
+
+<CardGroup cols={2}>
+  <Card title="Windows Development" href="/platforms/windows">
+    Set up Windows 64-bit development environment
+  </Card>
+  <Card title="Xbox Development" href="/platforms/xbox">
+    Xbox 360 and Xbox One build configuration
+  </Card>
+  <Card title="PlayStation Development" href="/platforms/playstation">
+    PS3 and PS4 platform setup
+  </Card>
+  <Card title="PS Vita Development" href="/platforms/psvita">
+    Handheld platform optimization
+  </Card>
+</CardGroup>

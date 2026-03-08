@@ -1,0 +1,457 @@
+---
+title: "Chunk API"
+description: "Chunk loading, generation, and block storage"
+---
+
+## Overview
+
+The Chunk API manages 16×256×16 sections of the world in Minecraft Community Edition. Chunks handle block storage, lighting, entity organization, and tile entities.
+
+## Class Hierarchy
+
+```
+ChunkSource (abstract)
+  ├── ChunkStorage
+  └── MultiPlayerChunkCache
+
+LevelChunk
+```
+
+## LevelChunk Class
+
+Represents a 16×256×16 section of blocks in the world.
+
+**Header:** `Minecraft.World/LevelChunk.h`
+
+### Constants
+
+```cpp
+static const int BLOCKS_LENGTH = 65536;  // 16 * 16 * 256
+
+// Terrain population flags
+static const int sTerrainPopulatedFromHere = 2;
+static const int sTerrainPopulatedFromW = 4;
+static const int sTerrainPopulatedFromS = 8;
+static const int sTerrainPopulatedFromSW = 16;
+static const int sTerrainPopulatedAllAffecting = 30;
+static const int sTerrainPopulatedAllNeighbours = 1022;
+static const int sTerrainPostPostProcessed = 1024;
+```
+
+### Core Members
+
+```cpp
+Level *level;                    // Parent world
+int x, z;                        // Chunk coordinates
+
+byteArray biomes;                // 16x16 biome data
+byteArray heightmap;             // 16x16 height map
+int minHeight;                   // Lowest non-air block
+
+bool loaded;                     // Is chunk loaded?
+bool seenByPlayer;               // Has any player seen this chunk?
+short terrainPopulated;          // Population/decoration flags
+
+unordered_map<TilePos, shared_ptr<TileEntity>> tileEntities;
+vector<shared_ptr<Entity>>** entityBlocks;  // Entity storage grid
+```
+
+### Internal Storage
+
+Chunks use optimized compressed storage:
+
+```cpp
+// Block data (split for memory efficiency)
+CompressedTileStorage *lowerBlocks;  // Y: 0-127
+CompressedTileStorage *upperBlocks;  // Y: 128-255
+
+// Block metadata
+SparseDataStorage *lowerData;        // Y: 0-127
+SparseDataStorage *upperData;        // Y: 128-255
+
+// Lighting data
+SparseLightStorage *lowerSkyLight;   // Y: 0-127
+SparseLightStorage *upperSkyLight;   // Y: 128-255
+SparseLightStorage *lowerBlockLight; // Y: 0-127
+SparseLightStorage *upperBlockLight; // Y: 128-255
+```
+
+### Constructor
+
+<ParamField path="LevelChunk(Level* level, int x, int z)" type="constructor">
+  Creates a new empty chunk.
+  
+  **Parameters:**
+  - `level` - Parent world
+  - `x, z` - Chunk coordinates (not block coordinates)
+</ParamField>
+
+<ParamField path="LevelChunk(Level* level, byteArray blocks, int x, int z)" type="constructor">
+  Creates a chunk with pre-existing block data.
+  
+  **Parameters:**
+  - `blocks` - Block data array (65536 bytes)
+</ParamField>
+
+### Block Access
+
+<ParamField path="getTile(int x, int y, int z)" type="int">
+  Gets block ID at local chunk coordinates.
+  
+  **Parameters:**
+  - `x, z` - Local coordinates (0-15)
+  - `y` - Height coordinate (0-255)
+  
+  **Returns:** Block/tile ID
+</ParamField>
+
+<ParamField path="setTile(int x, int y, int z, int tile)" type="bool">
+  Sets block at local chunk coordinates.
+  
+  **Returns:** `true` if block was changed
+</ParamField>
+
+<ParamField path="getData(int x, int y, int z)" type="int">
+  Gets block metadata at local coordinates.
+  
+  **Returns:** Metadata value (0-15)
+</ParamField>
+
+<ParamField path="setTileAndData(int x, int y, int z, int tile, int data)" type="bool">
+  Sets both block and metadata.
+  
+  **Parameters:**
+  - `tile` - Block ID
+  - `data` - Metadata (0-15)
+</ParamField>
+
+<ParamField path="setData(int x, int y, int z, int val, int mask, bool* maskedBitsChanged)" type="bool">
+  Sets block metadata with optional masking.
+  
+  **Parameters:**
+  - `val` - New metadata value
+  - `mask` - Bit mask for partial updates
+  - `maskedBitsChanged` - Output: were masked bits actually changed?
+</ParamField>
+
+### Bulk Data Operations
+
+<ParamField path="setBlockData(byteArray data)" type="void">
+  Sets all block data from a 32768-byte array.
+  
+  **Format:** Raw block IDs for entire 16×256×16 chunk
+</ParamField>
+
+<ParamField path="getBlockData(byteArray data)" type="void">
+  Copies all block data into a 32768-byte array.
+</ParamField>
+
+<ParamField path="setDataData(byteArray data)" type="void">
+  Sets all metadata from a 16384-byte array.
+</ParamField>
+
+<ParamField path="getDataData(byteArray data)" type="void">
+  Copies all metadata into a 16384-byte array.
+</ParamField>
+
+### Lighting
+
+<ParamField path="getBrightness(LightLayer::variety layer, int x, int y, int z)" type="int">
+  Gets light level at local coordinates.
+  
+  **Parameters:**
+  - `layer` - `LightLayer::Sky` or `LightLayer::Block`
+  
+  **Returns:** Light level (0-15)
+</ParamField>
+
+<ParamField path="setBrightness(LightLayer::variety layer, int x, int y, int z, int brightness)" type="void">
+  Sets light level at local coordinates.
+</ParamField>
+
+<ParamField path="getSkyLightData(byteArray data)" type="void">
+  Exports sky light data to 16384-byte array.
+</ParamField>
+
+<ParamField path="setSkyLightData(byteArray data)" type="void">
+  Imports sky light data from 16384-byte array.
+</ParamField>
+
+<ParamField path="getBlockLightData(byteArray data)" type="void">
+  Exports block light data to 16384-byte array.
+</ParamField>
+
+<ParamField path="setBlockLightData(byteArray data)" type="void">
+  Imports block light data from 16384-byte array.
+</ParamField>
+
+<ParamField path="setSkyLightDataAllBright()" type="void">
+  Sets all sky light to maximum (15).
+  
+  **Use case:** Initial chunk generation in overworld
+</ParamField>
+
+<ParamField path="recalcHeightmap()" type="void">
+  Recalculates the heightmap array.
+  
+  Scans from top down to find highest non-air block in each column.
+</ParamField>
+
+<ParamField path="recalcBlockLights()" type="void">
+  Recalculates all block (emissive) lighting in the chunk.
+</ParamField>
+
+<ParamField path="recheckGaps(bool force)" type="void">
+  Rechecks and fixes lighting gaps.
+  
+  **Parameters:**
+  - `force` - Force recheck even if gaps were already checked
+</ParamField>
+
+### Height & Terrain
+
+<ParamField path="getHeightmap(int x, int z)" type="int">
+  Gets the Y coordinate of the highest non-air block.
+  
+  **Parameters:**
+  - `x, z` - Local coordinates (0-15)
+  
+  **Returns:** Y coordinate (0-255)
+</ParamField>
+
+<ParamField path="getTopRainBlock(int x, int z)" type="int">
+  Gets Y coordinate where rain/snow would land.
+  
+  **Returns:** Y coordinate of topmost solid block
+</ParamField>
+
+<ParamField path="isEmpty()" type="bool">
+  Checks if chunk is completely empty (all air).
+</ParamField>
+
+<ParamField path="isYSpaceEmpty(int y1, int y2)" type="bool">
+  Checks if a vertical range is completely empty.
+  
+  **Parameters:**
+  - `y1, y2` - Y range to check
+</ParamField>
+
+<ParamField path="isRenderChunkEmpty(int y)" type="bool">
+  Checks if a 16-block vertical section is empty.
+  
+  **Parameters:**
+  - `y` - Section Y coordinate (0-15)
+  
+  **Use case:** Render optimization - skip empty sections
+</ParamField>
+
+### Entity Management
+
+<ParamField path="addEntity(shared_ptr<Entity> e)" type="void">
+  Adds an entity to this chunk's entity list.
+  
+  Entities are organized into a grid for efficient spatial queries.
+</ParamField>
+
+<ParamField path="removeEntity(shared_ptr<Entity> e)" type="void">
+  Removes an entity from this chunk.
+</ParamField>
+
+<ParamField path="removeEntity(shared_ptr<Entity> e, int yc)" type="void">
+  Removes an entity from a specific Y section.
+  
+  **Parameters:**
+  - `yc` - Y section index (0-15)
+</ParamField>
+
+<ParamField path="getEntities(shared_ptr<Entity> except, AABB* bb, vector<shared_ptr<Entity>>& es)" type="void">
+  Adds entities within bounding box to output vector.
+  
+  **Parameters:**
+  - `except` - Entity to exclude
+  - `bb` - Bounding box in world coordinates
+  - `es` - Output vector (entities appended)
+</ParamField>
+
+<ParamField path="getEntitiesOfClass(const type_info& ec, AABB* bb, vector<shared_ptr<Entity>>& es)" type="void">
+  Adds entities of specific type within bounding box.
+</ParamField>
+
+<ParamField path="countEntities()" type="int">
+  Gets total entity count in this chunk.
+</ParamField>
+
+### Tile Entities
+
+<ParamField path="getTileEntity(int x, int y, int z)" type="shared_ptr<TileEntity>">
+  Gets the tile entity at local coordinates.
+  
+  **Returns:** Tile entity or null if none exists
+</ParamField>
+
+<ParamField path="setTileEntity(int x, int y, int z, shared_ptr<TileEntity> te)" type="void">
+  Places a tile entity at local coordinates.
+</ParamField>
+
+<ParamField path="addTileEntity(shared_ptr<TileEntity> te)" type="void">
+  Adds a tile entity to the chunk.
+</ParamField>
+
+<ParamField path="removeTileEntity(int x, int y, int z)" type="void">
+  Removes the tile entity at local coordinates.
+</ParamField>
+
+### Biomes
+
+<ParamField path="getBiome(int x, int z, BiomeSource* biomeSource)" type="Biome*">
+  Gets biome at local coordinates.
+  
+  **Parameters:**
+  - `x, z` - Local coordinates (0-15)
+  - `biomeSource` - Biome generator
+</ParamField>
+
+<ParamField path="getBiomes()" type="byteArray">
+  Gets the 16×16 biome array.
+</ParamField>
+
+<ParamField path="setBiomes(byteArray biomes)" type="void">
+  Sets the biome array.
+</ParamField>
+
+### Loading & Saving
+
+<ParamField path="load()" type="void">
+  Marks chunk as loaded and initializes data structures.
+</ParamField>
+
+<ParamField path="unload(bool unloadTileEntities)" type="void">
+  Unloads chunk and optionally removes tile entities.
+</ParamField>
+
+<ParamField path="shouldSave(bool force)" type="bool">
+  Checks if chunk needs saving.
+  
+  **Parameters:**
+  - `force` - Force save even if not modified
+</ParamField>
+
+<ParamField path="markUnsaved()" type="void">
+  Marks chunk as modified and needing save.
+</ParamField>
+
+<ParamField path="setUnsaved(bool unsaved)" type="void">
+  Sets the unsaved flag.
+</ParamField>
+
+### Compression & Memory
+
+<ParamField path="attemptCompression()" type="void">
+  Attempts to compress block, data, and light storage.
+  
+  **Use case:** Memory optimization - called periodically on unused chunks
+</ParamField>
+
+<ParamField path="compressBlocks()" type="void">
+  Compresses block storage.
+</ParamField>
+
+<ParamField path="compressData()" type="void">
+  Compresses metadata storage.
+</ParamField>
+
+<ParamField path="compressLighting()" type="void">
+  Compresses lighting data.
+</ParamField>
+
+## ChunkSource Class
+
+Abstract interface for chunk loading and generation.
+
+**Header:** `Minecraft.World/ChunkSource.h`
+
+### Constants
+
+```cpp
+// World size limits
+#define LEVEL_MAX_WIDTH 320      // Large worlds: 5*64 chunks
+#define LEVEL_MIN_WIDTH 54       // Classic size
+
+#define HELL_LEVEL_MAX_SCALE 8   // Nether coordinate scale
+#define END_LEVEL_MAX_WIDTH 18   // End dimension size
+```
+
+### Methods
+
+<ParamField path="hasChunk(int x, int z)" type="bool">
+  Checks if a chunk exists or can be generated.
+</ParamField>
+
+<ParamField path="getChunk(int x, int z)" type="LevelChunk*">
+  Gets a chunk, loading or generating if needed.
+</ParamField>
+
+<ParamField path="create(int x, int z)" type="LevelChunk*">
+  Generates a new chunk at the specified coordinates.
+</ParamField>
+
+<ParamField path="postProcess(ChunkSource* parent, int x, int z)" type="void">
+  Runs terrain decoration/population on a chunk.
+  
+  **Examples:** Tree placement, ore generation, structure spawning
+</ParamField>
+
+<ParamField path="save(bool force, ProgressListener* progressListener)" type="bool">
+  Saves all modified chunks.
+</ParamField>
+
+## Example Usage
+
+### Accessing Chunk Data
+
+```cpp
+// Get chunk for block position
+int chunkX = blockX >> 4;  // Divide by 16
+int chunkZ = blockZ >> 4;
+LevelChunk* chunk = level->getChunk(chunkX, chunkZ);
+
+// Convert to local coordinates
+int localX = blockX & 15;  // Modulo 16
+int localZ = blockZ & 15;
+
+// Access block
+int blockId = chunk->getTile(localX, blockY, localZ);
+int blockData = chunk->getData(localX, blockY, localZ);
+```
+
+### Bulk Block Placement
+
+```cpp
+LevelChunk* chunk = level->getChunk(chunkX, chunkZ);
+
+// Fill a layer with stone
+for (int x = 0; x < 16; x++) {
+    for (int z = 0; z < 16; z++) {
+        chunk->setTile(x, 64, z, Tile::STONE);
+    }
+}
+
+chunk->markUnsaved();
+chunk->recalcHeightmap();
+```
+
+### Checking Chunk Population
+
+```cpp
+bool isFullyPopulated = 
+    (chunk->terrainPopulated & LevelChunk::sTerrainPopulatedAllAffecting) != 0;
+
+bool isPostProcessed = 
+    (chunk->terrainPopulated & LevelChunk::sTerrainPostPostProcessed) != 0;
+```
+
+## See Also
+
+- [Level API](/api/level) - World management
+- [Entity API](/api/entity) - Entity storage in chunks
+- Block API - Block types and properties

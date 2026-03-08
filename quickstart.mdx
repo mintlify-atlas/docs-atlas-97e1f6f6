@@ -1,80 +1,192 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start Guide"
+description: "Get up and running with Minecraft Community Edition"
 ---
 
-## Get started in three steps
+<Note>
+  This project is in early development. Some features may be incomplete or unstable.
+</Note>
 
-Get your documentation site running locally and make your first customization.
+## Platform Support
 
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+Minecraft Community Edition currently supports the following platforms:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Windows 64-bit" icon="windows">
+    Primary development platform with full feature support
+  </Card>
+  <Card title="Xbox 360" icon="xbox">
+    Legacy console platform with original features
+  </Card>
+  <Card title="PlayStation 3" icon="playstation">
+    SPU-optimized rendering and performance
+  </Card>
+  <Card title="PS Vita" icon="gamepad">
+    Handheld gaming with touch controls
+  </Card>
+  <Card title="Xbox One (Durango)" icon="xbox">
+    Next-gen console with enhanced graphics
+  </Card>
+  <Card title="PlayStation 4 (Orbis)" icon="playstation">
+    Modern x64 architecture with advanced features
+  </Card>
 </CardGroup>
 
+## Getting Started
+
+<Steps>
+  <Step title="Clone the Repository">
+    Clone the Minecraft Community Edition repository to your local machine:
+    
+    ```bash
+    git clone https://github.com/Minecraft-Community-Edition/client.git
+    cd client
+    ```
+  </Step>
+
+  <Step title="Install Prerequisites">
+    For Windows development, you'll need:
+    
+    - Visual Studio 2012 or later with C++ tools
+    - Windows SDK
+    - DirectX SDK (June 2010)
+    - Platform-specific SDKs (for console development)
+    
+    See the [Building from Source](/building) guide for detailed prerequisites.
+  </Step>
+
+  <Step title="Open the Solution">
+    Open `MinecraftConsoles.sln` in Visual Studio:
+    
+    ```bash
+    # Windows
+    start MinecraftConsoles.sln
+    ```
+    
+    The solution contains two main projects:
+    - **Minecraft.World** - Core game engine
+    - **Minecraft.Client** - Client-side rendering and UI
+  </Step>
+
+  <Step title="Select Build Configuration">
+    Choose your target platform and configuration:
+    
+    - **Windows64** - Windows 64-bit build
+    - **Debug** - Development build with debugging symbols
+    - **Release** - Optimized production build
+    
+    <Note>
+      For first-time setup, use **Debug|Windows64** configuration.
+    </Note>
+  </Step>
+
+  <Step title="Build the Project">
+    Build the solution:
+    
+    - Press **F7** or select **Build > Build Solution**
+    - Wait for the build to complete (may take several minutes)
+    - Check the Output window for any errors
+  </Step>
+
+  <Step title="Run the Client">
+    Launch the client:
+    
+    - Press **F5** to run with debugging
+    - Or press **Ctrl+F5** to run without debugging
+    
+    The client will start and create a default world on first launch.
+  </Step>
+</Steps>
+
+## Controls
+
+### Keyboard and Mouse
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Keyboard and mouse support was contributed by "not pies" (thank you!).
 </Note>
+
+| Action | Key/Button |
+|--------|------------|
+| Move Forward | W |
+| Move Backward | S |
+| Strafe Left | A |
+| Strafe Right | D |
+| Jump | Space |
+| Sneak | Left Shift |
+| Sprint | Double-tap W or Left Ctrl |
+| Attack/Mine | Left Mouse Button |
+| Use/Place | Right Mouse Button |
+| Drop Item | Q |
+| Inventory | E |
+| Pause Menu | Escape |
+| Chat | T |
+| Look Around | Mouse Movement |
+
+### Controller
+
+| Action | Button |
+|--------|--------|
+| Move | Left Stick |
+| Look | Right Stick |
+| Jump | A (Xbox) / X (PlayStation) |
+| Sneak | Left Stick Click |
+| Attack/Mine | Right Trigger |
+| Use/Place | Left Trigger |
+| Inventory | Y (Xbox) / Triangle (PlayStation) |
+| Drop Item | B (Xbox) / Circle (PlayStation) |
+| Pause Menu | Start |
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Build fails with missing DirectX SDK">
+    Install the DirectX SDK (June 2010) from Microsoft. Make sure the environment variables are set correctly.
+  </Accordion>
+
+  <Accordion title="Missing DLL errors when running">
+    Ensure all required DLLs are in the output directory:
+    - `mss64.dll` - Miles Sound System
+    - `iggy_w64.dll` - Iggy UI library
+    - Platform-specific libraries
+  </Accordion>
+
+  <Accordion title="Game crashes on startup">
+    Check the following:
+    - Run as Administrator (Windows)
+    - Verify graphics drivers are up to date
+    - Check the Output window for error messages
+    - Ensure you're using the Debug configuration for troubleshooting
+  </Accordion>
+
+  <Accordion title="Performance issues">
+    Try these optimizations:
+    - Use Release configuration instead of Debug
+    - Lower render distance in options
+    - Disable fancy graphics
+    - Close other applications
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Build from Source" icon="hammer" href="/building">
+    Learn about platform-specific build configurations
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Understand the codebase structure
+  </Card>
+  <Card title="Contributing" icon="code-pull-request" href="/contributing/guidelines">
+    Contribute to the project
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/minecraft">
+    Explore the core API
+  </Card>
+</CardGroup>
+
+## Getting Help
+
+- Check the [GitHub Issues](https://github.com/Minecraft-Community-Edition/client/issues) for known problems
+- Read the [Contributing Guidelines](/contributing/guidelines) before submitting PRs
+- Review the PR rules in the [README](https://github.com/Minecraft-Community-Edition/client)

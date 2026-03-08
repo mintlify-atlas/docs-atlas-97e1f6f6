@@ -1,0 +1,472 @@
+---
+title: PlayStation Vita Platform
+description: PS Vita handheld platform with touch controls and optimizations
+---
+
+The PlayStation Vita version of Minecraft Community Edition is optimized for handheld gameplay with touch controls, reduced memory footprint, and support for both infrastructure (WiFi) and ad-hoc networking modes.
+
+## Platform Overview
+
+<CardGroup cols={2}>
+  <Card title="Hardware" icon="mobile">
+    ARM quad-core CPU with 512 MB unified RAM
+  </Card>
+  <Card title="Controls" icon="hand-pointer">
+    Physical controls plus front/rear touchscreens
+  </Card>
+  <Card title="Networking" icon="wifi">
+    Infrastructure WiFi and ad-hoc local multiplayer
+  </Card>
+  <Card title="Optimization" icon="gauge-high">
+    Memory-constrained optimizations for handheld
+  </Card>
+</CardGroup>
+
+## Technical Specifications
+
+| Component | Specification |
+|-----------|---------------|
+| CPU | ARM Cortex-A9 quad-core @ 444 MHz (up to 2 GHz) |
+| GPU | PowerVR SGX543MP4+ |
+| RAM | 512 MB unified memory |
+| VRAM | 128 MB dedicated |
+| Display | 5" OLED (960×544) / LCD on later models |
+| Touch | Front multi-touch + rear touchpad |
+| Network | WiFi 802.11b/g/n, ad-hoc support |
+| SDK | PS Vita SDK (psp2) |
+
+## Directory Structure
+
+```
+Minecraft.Client/PSVita/
+├── PSVita_App.cpp/h            # Application lifecycle
+├── PSVita_Minecraft.cpp        # Main game implementation
+├── PSVita_UIController.cpp/h   # UI with touch support
+├── PSVita_PlayerUID.cpp/h      # PSN player identification
+├── PSVitaProductCodes.bin      # Product configuration
+├── configuration.psp2path      # Path configuration
+├── session_image.png           # Session preview image
+├── Network/
+│   ├── PSVita_NPToolkit.cpp    # PSN integration
+│   └── SQRNetworkManager_AdHoc_Vita.cpp  # Ad-hoc networking
+├── PSVitaExtras/              # Platform utilities
+├── GameConfig/                # Configuration
+├── Leaderboards/
+│   ├── PSVitaLeaderboardManager.cpp
+│   └── base64.cpp             # Base64 encoding utilities
+├── Iggy/
+│   └── gdraw/gdraw_psp2.cpp   # Vita graphics driver
+├── Builds/                    # Build outputs
+└── app/                       # Application package
+```
+
+Reference: `Minecraft.Client/PSVita/`
+
+## Memory Constraints
+
+The Vita's 512 MB unified memory requires careful optimization:
+
+### Memory Management Strategy
+
+<Warning>
+  The PS Vita has the most restrictive memory of all supported platforms. Aggressive optimization is required for chunk rendering, texture loading, and entity management.
+</Warning>
+
+```cpp
+// Memory allocation must be carefully tracked
+// Reduce chunk render distance
+// Aggressive texture compression
+// Limit simultaneous entity count
+// Stream assets on-demand
+```
+
+### Optimization Techniques
+
+<AccordionGroup>
+  <Accordion title="Render Distance">
+    Reduce default chunk render distance compared to console versions. Vita typically uses shorter render distances to fit within memory constraints.
+  </Accordion>
+  
+  <Accordion title="Texture Compression">
+    Use aggressive texture compression and lower resolution mipmaps. The `gdraw_psp2.cpp` driver implements Vita-specific texture formats.
+  </Accordion>
+  
+  <Accordion title="Entity Culling">
+    More aggressive entity culling and reduced particle effects to maintain performance on the mobile GPU.
+  </Accordion>
+  
+  <Accordion title="Asset Streaming">
+    Stream world chunks and textures on-demand rather than preloading. Minimize memory footprint of inactive chunks.
+  </Accordion>
+</AccordionGroup>
+
+## Touch Controls
+
+The Vita supports physical buttons plus touch input:
+
+### Input Methods
+
+<CardGroup cols={2}>
+  <Card title="Physical Controls" icon="gamepad">
+    D-pad, face buttons, shoulder buttons, analog sticks
+  </Card>
+  <Card title="Front Touch" icon="hand-pointer">
+    5" multi-touch screen for UI and gameplay
+  </Card>
+  <Card title="Rear Touch" icon="hand">
+    Rear touchpad for additional controls
+  </Card>
+  <Card title="Motion" icon="arrows-spin">
+    Gyroscope and accelerometer support
+  </Card>
+</CardGroup>
+
+### Touch UI Implementation
+
+```cpp
+class PSVita_UIController {
+    // Touch-optimized UI rendering
+    // Front touch for menu navigation
+    // Rear touch for secondary actions
+    // Hybrid touch + physical control schemes
+};
+```
+
+The UI controller integrates touch events with traditional button input for flexible control schemes.
+
+Reference: `PSVita/PSVita_UIController.h`
+
+## Networking
+
+The Vita supports two networking modes:
+
+### Infrastructure Mode (WiFi)
+
+Standard WiFi networking through PSN:
+
+```cpp
+class CPlatformNetworkManagerSony : public CPlatformNetworkManager, ISQRNetworkManagerListener
+{
+#ifdef __PSVITA__
+    bool m_bUsingAdhocMode;
+    SQRNetworkManager_Vita *m_pSQRNet_Vita;
+    SQRNetworkManager_AdHoc_Vita *m_pSQRNet_Vita_Adhoc;
+    
+public:
+    bool usingAdhocMode() { return m_bUsingAdhocMode; }
+    bool setAdhocMode(bool bAdhoc);
+    void startAdhocMatching();
+    bool checkValidInviteData(const INVITE_INFO* pInviteInfo);
+#endif
+};
+```
+
+Reference: `Common/Network/Sony/PlatformNetworkManagerSony.h:67-72, 80-84`
+
+### Ad-Hoc Mode (Local Wireless)
+
+Direct Vita-to-Vita local multiplayer:
+
+```cpp
+// SQRNetworkManager_AdHoc_Vita.cpp
+// Implements local ad-hoc networking
+// Allows multiplayer without internet connection
+// Uses WiFi direct communication
+```
+
+Ad-hoc mode enables local multiplayer when PSN is unavailable, perfect for portable gaming.
+
+Reference: `PSVita/Network/SQRNetworkManager_AdHoc_Vita.cpp`
+
+### Network Mode Switching
+
+<Steps>
+  <Step title="Check Network Availability">
+    Detect if PSN infrastructure is available
+  </Step>
+  
+  <Step title="User Selection">
+    Allow player to choose infrastructure or ad-hoc mode
+  </Step>
+  
+  <Step title="Initialize Network Manager">
+    Initialize either `SQRNetworkManager_Vita` or `SQRNetworkManager_AdHoc_Vita`
+  </Step>
+  
+  <Step title="Start Matching">
+    For ad-hoc mode, call `startAdhocMatching()` to find nearby players
+  </Step>
+</Steps>
+
+## Graphics Driver
+
+The Vita uses a custom GDraw implementation:
+
+```cpp
+// Iggy/gdraw/gdraw_psp2.cpp
+// PowerVR SGX543MP4+ specific rendering
+// Optimized for Vita GPU architecture
+// Custom texture formats and compression
+```
+
+The `gdraw_psp2.cpp` driver implements Vita-specific optimizations for the PowerVR GPU.
+
+Reference: `PSVita/Iggy/gdraw/gdraw_psp2.cpp`
+
+### Rendering Optimizations
+
+- Use PowerVR-optimized texture formats (PVRTC)
+- Tile-based deferred rendering
+- Reduced shader complexity for mobile GPU
+- Lower polygon counts for models
+- Optimized draw call batching
+
+## PSN Integration
+
+The Vita version integrates with PlayStation Network:
+
+### PSN Toolkit
+
+```cpp
+// PSVita_NPToolkit.cpp
+// PlayStation Network integration
+// Trophy support
+// Friends and messaging
+// Cloud save synchronization
+```
+
+Reference: `PSVita/Network/PSVita_NPToolkit.cpp`
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Trophies" icon="trophy">
+    Full PSN trophy support synchronized with PS3/PS4
+  </Card>
+  <Card title="Cloud Saves" icon="cloud">
+    Cross-save with PS3 and PS4 versions
+  </Card>
+  <Card title="Friends" icon="user-group">
+    PSN friends list and game invites
+  </Card>
+  <Card title="Leaderboards" icon="ranking-star">
+    Shared leaderboards with other PlayStation platforms
+  </Card>
+</CardGroup>
+
+## Leaderboards
+
+Vita-specific leaderboard implementation:
+
+```cpp
+// Leaderboards/PSVitaLeaderboardManager.cpp
+// Platform-specific PSN leaderboard integration
+
+// Leaderboards/base64.cpp
+// Base64 encoding for leaderboard data transmission
+```
+
+Reference: `PSVita/Leaderboards/`
+
+## Player Identification
+
+```cpp
+class PSVita_PlayerUID {
+    // PSN account identification
+    // Handles Vita-specific user sessions
+    // Integrates with PSN friends and presence
+};
+```
+
+Reference: `PSVita/PSVita_PlayerUID.h`
+
+## Build Configuration
+
+### Solution Configuration
+
+The Vita build is configured in the main solution:
+
+| Configuration | Active | Build |
+|--------------|--------|-------|
+| Debug\|PSVita | x64 | - |
+| Release\|PSVita | x64 | - |
+| ReleaseForArt\|PSVita | x64 | - |
+| ContentPackage\|PSVita | x64 | - |
+
+Note: Vita builds use x64 as the solution platform but target ARM architecture.
+
+Reference: `MinecraftConsoles.sln:16, 34, 40, 46`
+
+### Build Instructions
+
+<Steps>
+  <Step title="Install PS Vita SDK">
+    Install the PlayStation Vita SDK (psp2 SDK)
+  </Step>
+  
+  <Step title="Configure DevKit">
+    Set up your PS Vita development kit or test kit
+  </Step>
+  
+  <Step title="Select PSVita Platform">
+    Choose "PSVita" from the platform configuration
+  </Step>
+  
+  <Step title="Configure Path">
+    Edit `configuration.psp2path` for your development environment
+  </Step>
+  
+  <Step title="Build Package">
+    Build the application package
+  </Step>
+  
+  <Step title="Deploy to DevKit">
+    Deploy to Vita devkit using Sony tools
+  </Step>
+</Steps>
+
+## Performance Optimization
+
+### CPU Optimization
+
+<AccordionGroup>
+  <Accordion title="Multi-threading">
+    Use all 4 ARM cores efficiently. Distribute chunk updates, entity processing, and rendering across cores.
+  </Accordion>
+  
+  <Accordion title="ARM NEON">
+    Utilize ARM NEON SIMD instructions for vector math and vertex processing.
+  </Accordion>
+  
+  <Accordion title="Reduce Complexity">
+    Simplify game logic where possible. The ARM CPU is less powerful than console CPUs.
+  </Accordion>
+</AccordionGroup>
+
+### GPU Optimization
+
+<AccordionGroup>
+  <Accordion title="Tile-Based Rendering">
+    Optimize for PowerVR's tile-based deferred rendering architecture. Minimize overdraw.
+  </Accordion>
+  
+  <Accordion title="Shader Simplification">
+    Use simpler shaders than console versions. Reduce texture lookups and complex operations.
+  </Accordion>
+  
+  <Accordion title="Texture Formats">
+    Use PVRTC and other PowerVR-optimized texture compression formats.
+  </Accordion>
+</AccordionGroup>
+
+### Battery Life
+
+<Note>
+  As a portable device, battery life is critical. Consider power-saving modes that reduce CPU/GPU clock speeds during less intensive gameplay.
+</Note>
+
+## Platform-Specific Features
+
+### Suspend/Resume
+
+The Vita supports instant suspend/resume:
+
+```cpp
+// PSVita_App.cpp handles:
+// - Suspend on sleep/home button
+// - Quick resume from suspended state
+// - Save state preservation
+// - Network reconnection
+```
+
+### Screenshot and Video
+
+Vita system-level screenshot and video capture is automatically supported.
+
+### Near Feature
+
+Potential integration with PlayStation Vita's "Near" location-based service for finding nearby players.
+
+## Cross-Platform Features
+
+### Cross-Save
+
+The Vita version supports save transfer with PS3 and PS4:
+
+- Upload saves to PSN cloud
+- Download saves from other PlayStation platforms
+- Continue gameplay across devices
+- Synchronized trophy progress
+
+### Remote Play
+
+Potential Remote Play support for streaming from PS4 (implementation dependent on version).
+
+## Common Issues
+
+<Warning>
+  PS Vita development requires official Sony development kits. Retail Vitas cannot be used for development without homebrew tools.
+</Warning>
+
+<AccordionGroup>
+  <Accordion title="Memory Crashes">
+    Monitor memory usage carefully. The 512 MB limit is easily exceeded. Use memory profiling tools and reduce chunk count if needed.
+  </Accordion>
+  
+  <Accordion title="Ad-Hoc Connection Issues">
+    Ensure ad-hoc mode is properly initialized. Check WiFi power settings and proximity between devices.
+  </Accordion>
+  
+  <Accordion title="Performance Drops">
+    Reduce render distance, entity count, and particle effects. Profile with Sony tools to identify bottlenecks.
+  </Accordion>
+  
+  <Accordion title="Touch Input Conflicts">
+    Ensure touch and physical button inputs don't conflict. Test UI thoroughly with both input methods.
+  </Accordion>
+  
+  <Accordion title="PSN Connection">
+    Verify PSN configuration and network settings. Test both infrastructure and ad-hoc modes.
+  </Accordion>
+</AccordionGroup>
+
+## Development Tips
+
+<Tip>
+  Test frequently on actual Vita hardware. The emulator doesn't accurately represent performance and memory constraints.
+</Tip>
+
+<Tip>
+  Use ad-hoc mode for quick multiplayer testing without PSN authentication during development.
+</Tip>
+
+<Tip>
+  Profile memory and performance early and often. Vita's constraints make optimization critical.
+</Tip>
+
+## Comparison with Other Platforms
+
+| Aspect | PS Vita | PS3 | PS4 |
+|--------|---------|-----|-----|
+| Memory | 512 MB | 512 MB (split) | 8 GB |
+| CPU | ARM quad-core | Cell + SPUs | x64 8-core |
+| Networking | WiFi + Ad-hoc | WiFi | WiFi |
+| Controls | Touch + Physical | Controller only | Controller only |
+| Optimization | Critical | Important | Moderate |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="PlayStation Platform" href="/platforms/playstation">
+    Learn about PS3 and PS4 development
+  </Card>
+  <Card title="Input Handling" href="/ui/input-handling">
+    Deep dive into input handling
+  </Card>
+  <Card title="Networking" href="/architecture/networking">
+    Understand the networking architecture
+  </Card>
+  <Card title="Rendering" href="/rendering/overview">
+    Rendering and performance optimization
+  </Card>
+</CardGroup>
